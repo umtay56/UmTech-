@@ -2,7 +2,8 @@
 -- UmTech seed data
 -- Source: Son_Kullanici_2026_TEMMUZ.xlsx (prices valid from 01.07.2026, VAT included)
 -- Spare parts come from the Excel file; stock quantities are random demo values.
--- Accessories (UT-ACC-xxx) are SAMPLE products with placeholder prices.
+-- Accessories (UT-ACC/UT-KIT) and generated parts (UT-SCR/BAT/BCV/FRM, cases and
+-- protectors) are UmTech demo products; see "CATALOG CLEAN-UP AND COMPLETION" below.
 -- Run AFTER schema.sql
 -- =====================================================================
 SET client_encoding = 'UTF8';
@@ -1391,10 +1392,6 @@ INSERT INTO products (id, sku, name, description, category_id, color, variant, p
 (1114, 'UT-ACC-008', '3.5mm Wired Earphones', 'In-ear earphones with 3.5mm jack and inline remote.', 8, NULL, NULL, 129.00, 27),
 (1115, 'UT-ACC-009', 'Bluetooth Earbuds', 'Bluetooth 5.3 earbuds with charging case.', 9, NULL, NULL, 799.00, 57),
 (1116, 'UT-ACC-010', 'Bluetooth Earbuds Pro ANC', 'Earbuds with active noise cancellation and charging case.', 9, NULL, NULL, 1499.00, 41),
-(1117, 'UT-ACC-011', 'Clear Protective Case', 'Transparent shock-absorbing phone case.', 10, NULL, NULL, 179.00, 15),
-(1118, 'UT-ACC-012', 'Silicone Soft Case', 'Soft-touch silicone phone case in assorted colors.', 10, NULL, NULL, 149.00, 33),
-(1119, 'UT-ACC-013', 'Tempered Glass Screen Protector', '9H tempered glass screen protector.', 11, NULL, NULL, 99.00, 52),
-(1120, 'UT-ACC-014', 'Privacy Tempered Glass', 'Tempered glass with privacy filter.', 11, NULL, NULL, 149.00, 11),
 (1121, 'UT-ACC-015', '15W Wireless Charging Pad', '15W Qi wireless charging pad.', 12, NULL, NULL, 349.00, 52),
 (1122, 'UT-ACC-016', '15W Wireless Charging Stand', '15W Qi wireless charging stand with angled design.', 12, NULL, NULL, 449.00, 18);
 INSERT INTO product_compatibilities (product_id, device_id) VALUES
@@ -2532,6 +2529,316 @@ INSERT INTO product_compatibilities (product_id, device_id) VALUES
 SELECT setval(pg_get_serial_sequence('categories','id'), (SELECT MAX(id) FROM categories));
 SELECT setval(pg_get_serial_sequence('devices','id'), (SELECT MAX(id) FROM devices));
 SELECT setval(pg_get_serial_sequence('products','id'), (SELECT MAX(id) FROM products));
+-- =====================================================================
+-- CATALOG CLEAN-UP AND COMPLETION (UmTech additions, not from the Excel file)
+-- 1. Merge devices that appear more than once in the Excel file under
+--    different spellings (e.g. "Galaxy A520" = "Galaxy A5 2017" = "Galaxy A5 (2017)").
+-- 2. Give every device all four spare parts: screen, battery, back cover, frame.
+--    Missing parts get UT-xxx SKUs and are priced from the Excel data itself.
+-- 3. Accessories: more chargers and cables, charging kits (bundles),
+--    model-specific cases and screen protectors.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- 1a. Duplicate devices: the duplicate's product links move to the kept device
+-- ---------------------------------------------------------------------
+CREATE TEMP TABLE device_merge (dup_id BIGINT PRIMARY KEY, keep_id BIGINT NOT NULL) ON COMMIT DROP;
+INSERT INTO device_merge (dup_id, keep_id) VALUES
+(8, 9),                                  -- Galaxy A042 -> Galaxy A04e (SM-A042)
+(37, 35),                                -- Galaxy A3 2016 -> Galaxy A3 (2016)
+(38, 36), (43, 36),                      -- Galaxy A3 2017, A320 -> Galaxy A3 (2017)
+(52, 49),                                -- Galaxy A5 2015 -> Galaxy A5 (2015)
+(53, 50), (58, 50),                      -- Galaxy A5 2016, A510 -> Galaxy A5 (2016)
+(54, 51), (60, 51),                      -- Galaxy A5 2017, A520 -> Galaxy A5 (2017)
+(55, 88), (90, 88),                      -- Galaxy A5 2018 (sold as A8 2018), A8 2018 -> Galaxy A8 (2018)
+(67, 69),                                -- Galaxy A6 2018 -> Galaxy A600 = Galaxy A6 (2018)
+(73, 70),                                -- Galaxy A7 2015 -> Galaxy A7 (2015)
+(74, 71), (79, 71),                      -- Galaxy A7 2016, A710 -> Galaxy A7 (2016)
+(75, 72), (81, 72),                      -- Galaxy A7 2017, A720 -> Galaxy A7 (2017)
+(76, 82), (84, 82),                      -- Galaxy A7 2018, A750 -> Galaxy A72018 = Galaxy A7 (2018)
+(85, 86), (93, 86),                      -- Galaxy A8, A800 -> Galaxy A8 (2015)
+(89, 87), (94, 87),                      -- Galaxy A8 2016, A810 -> Galaxy A8 (2016)
+(95, 97), (96, 97),                      -- Galaxy A9, A9 2018 -> Galaxy A920 = Galaxy A9 (2018)
+(104, 105),                              -- Galaxy J2 -> Galaxy J2 (2015)
+(107, 108),                              -- Galaxy J3 -> Galaxy J3 (2016)
+(114, 112), (115, 113),                  -- Galaxy J5 2015 / 2016
+(118, 119),                              -- Galaxy J6 -> Galaxy J600 = Galaxy J6
+(123, 121), (124, 122),                  -- Galaxy J7 2015 / 2016
+(131, 130),                              -- Galaxy J810 -> Galaxy J8
+(164, 156),                              -- Galaxy Note20 Ultra -> Galaxy Note 20 Ultra
+(167, 168),                              -- Galaxy On7 -> Galaxy On7 (2015)
+(171, 241),                              -- Glaxy Fold (typo) -> Galaxy Fold
+(176, 173),                              -- Galaxy S10e -> Galaxy S10 E = Galaxy S10e
+(181, 179),                              -- Galaxy S20+ -> Galaxy S20 Plus
+(218, 217),                              -- Galaxy S8 Pluss (typo) -> Galaxy S8 Plus
+(240, 234);                              -- Galaxy Z Flip3 -> Galaxy Z Flip 3
+
+INSERT INTO product_compatibilities (product_id, device_id)
+SELECT pc.product_id, m.keep_id
+FROM product_compatibilities pc
+JOIN device_merge m ON m.dup_id = pc.device_id
+ON CONFLICT DO NOTHING;
+
+DELETE FROM devices WHERE id IN (SELECT dup_id FROM device_merge);   -- old links go with ON DELETE CASCADE
+
+-- ---------------------------------------------------------------------
+-- 1b. One spelling per device: "Galaxy A5 (2017)", "Plus" instead of "+", fixed model codes
+-- ---------------------------------------------------------------------
+UPDATE devices d
+SET model_name = v.new_name,
+    model_code = COALESCE(v.new_code, d.model_code)
+FROM (VALUES
+    (4,   'Galaxy A02s',                 NULL),
+    (9,   'Galaxy A04e',                 'SM-A042'),
+    (29,  'Galaxy A21s',                 NULL),
+    (49,  'Galaxy A5 (2015)',            'SM-A500'),
+    (68,  'Galaxy A6 Plus (2018)',       NULL),
+    (69,  'Galaxy A6 (2018)',            NULL),
+    (82,  'Galaxy A7 (2018)',            NULL),
+    (97,  'Galaxy A9 (2018)',            NULL),
+    (103, 'Galaxy J1 Ace',               NULL),
+    (119, 'Galaxy J6',                   NULL),
+    (120, 'Galaxy J6 Plus',              NULL),
+    (170, 'Galaxy XCover Pro',           NULL),
+    (173, 'Galaxy S10e',                 NULL),
+    (185, 'Galaxy S21 Ultra',            'SM-G998'),
+    (187, 'Galaxy S22 Plus',             NULL),
+    (204, 'Galaxy S26 Plus',             NULL),
+    (221, 'Galaxy Tab A 8.0 LTE (2019)', NULL),
+    (223, 'Galaxy Tab A 7.0 (2016)',     NULL),
+    (224, 'Galaxy Tab A 8.0 (2019)',     NULL),
+    (241, 'Galaxy Fold',                 NULL)
+) AS v(id, new_name, new_code)
+WHERE d.id = v.id;
+
+-- Same spellings inside product names and descriptions (regular expressions;
+-- the look-ahead stops "Galaxy A5 2015" from matching inside longer names)
+CREATE TEMP TABLE name_fix (pattern TEXT NOT NULL, replacement TEXT NOT NULL) ON COMMIT DROP;
+INSERT INTO name_fix (pattern, replacement) VALUES
+('Galaxy A02S(?![0-9A-Za-z])',      'Galaxy A02s'),
+('Galaxy A21S(?![0-9A-Za-z])',      'Galaxy A21s'),
+('Galaxy A042(?![0-9A-Za-z])',      'Galaxy A04e'),
+('Galaxy A3 2016(?![0-9])',         'Galaxy A3 (2016)'),
+('Galaxy A3 2017(?![0-9])',         'Galaxy A3 (2017)'),
+('Galaxy A320(?![0-9])',            'Galaxy A3 (2017)'),
+('Galaxy A5 2015(?![0-9])',         'Galaxy A5 (2015)'),
+('Galaxy A5 2016(?![0-9])',         'Galaxy A5 (2016)'),
+('Galaxy A510(?![0-9])',            'Galaxy A5 (2016)'),
+('Galaxy A5 2017(?![0-9])',         'Galaxy A5 (2017)'),
+('Galaxy A520(?![0-9])',            'Galaxy A5 (2017)'),
+('Galaxy A5 2018(?![0-9])',         'Galaxy A5 (2018)'),
+('Galaxy A6 2018(?![0-9])',         'Galaxy A6 (2018)'),
+('Galaxy A600(?![0-9])',            'Galaxy A6 (2018)'),
+('Galaxy A7 2015(?![0-9])',         'Galaxy A7 (2015)'),
+('Galaxy A7 2016(?![0-9])',         'Galaxy A7 (2016)'),
+('Galaxy A710(?![0-9])',            'Galaxy A7 (2016)'),
+('Galaxy A7 2017(?![0-9])',         'Galaxy A7 (2017)'),
+('Galaxy A720(?![0-9])',            'Galaxy A7 (2017)'),
+('Galaxy A7 2018(?![0-9])',         'Galaxy A7 (2018)'),
+('Galaxy A72018(?![0-9])',          'Galaxy A7 (2018)'),
+('Galaxy A750(?![0-9])',            'Galaxy A7 (2018)'),
+('Galaxy A800(?![0-9])',            'Galaxy A8 (2015)'),
+('Galaxy A8 2016(?![0-9])',         'Galaxy A8 (2016)'),
+('Galaxy A810(?![0-9])',            'Galaxy A8 (2016)'),
+('Galaxy A8 2018(?![0-9])',         'Galaxy A8 (2018)'),
+('Galaxy A9 2018(?![0-9])',         'Galaxy A9 (2018)'),
+('Galaxy A920(?![0-9])',            'Galaxy A9 (2018)'),
+('Galaxy J1-ace',                   'Galaxy J1 Ace'),
+('Galaxy J5 2015(?![0-9])',         'Galaxy J5 (2015)'),
+('Galaxy J5 2016(?![0-9])',         'Galaxy J5 (2016)'),
+('Galaxy J7 2015(?![0-9])',         'Galaxy J7 (2015)'),
+('Galaxy J7 2016(?![0-9])',         'Galaxy J7 (2016)'),
+('Galaxy J600(?![0-9])',            'Galaxy J6'),
+('Galaxy J610(?![0-9])',            'Galaxy J6 Plus'),
+('Galaxy J810(?![0-9])',            'Galaxy J8'),
+('Galaxy Note20 Ultra',             'Galaxy Note 20 Ultra'),
+('Galaxy S10 E(?![0-9A-Za-z])',     'Galaxy S10e'),
+('Galaxy S20\+',                    'Galaxy S20 Plus'),
+('Galaxy S22 PLus',                 'Galaxy S22 Plus'),
+('Galaxy S26\+',                    'Galaxy S26 Plus'),
+('Galaxy S8 Pluss',                 'Galaxy S8 Plus'),
+('Galaxy X Cover Pro',              'Galaxy XCover Pro'),
+('Galaxy Z Flip3',                  'Galaxy Z Flip 3'),
+('Galaxy Z Fold(?! [0-9])',         'Galaxy Fold'),
+('Glaxy Fold',                      'Galaxy Fold');
+
+DO $$
+DECLARE
+    f RECORD;
+BEGIN
+    FOR f IN SELECT pattern, replacement FROM name_fix LOOP
+        UPDATE products
+        SET name        = regexp_replace(name, f.pattern, f.replacement, 'g'),
+            description = regexp_replace(description, f.pattern, f.replacement, 'g')
+        WHERE name ~ f.pattern OR description ~ f.pattern;
+    END LOOP;
+END $$;
+
+-- ---------------------------------------------------------------------
+-- 2. Every device gets a screen, battery, back cover and middle frame.
+--    Prices come from the Excel data:
+--      screen      = the device's own cheapest screen, else the series median screen
+--      battery     = median battery price of the series (batteries cost about the same)
+--      back cover  = 12.5 % of the screen price (median ratio in the Excel data)
+--      frame       = 11 % of the screen price (ratio of the only frames in the Excel data)
+--    then +-6 % per model so prices do not look copied, rounded to ...9.90.
+-- ---------------------------------------------------------------------
+CREATE TEMP TABLE part_type (
+    category_id BIGINT PRIMARY KEY,
+    code        TEXT    NOT NULL,
+    label       TEXT    NOT NULL,
+    color       TEXT,
+    ratio       NUMERIC,           -- share of the screen price
+    min_price   NUMERIC,
+    max_price   NUMERIC
+) ON COMMIT DROP;
+INSERT INTO part_type VALUES
+(1, 'SCR', 'Screen',       'Black', NULL,  NULL, NULL),
+(2, 'BAT', 'Battery',      NULL,    NULL,  NULL, NULL),
+(3, 'BCV', 'Back Cover',   'Black', 0.125, 199,  4050),
+(4, 'FRM', 'Middle Frame', 'Black', 0.110, 450,  3000);
+
+CREATE TEMP TABLE reference_price ON COMMIT DROP AS
+WITH device_min AS (
+    SELECT pc.device_id, p.category_id, MIN(p.price) AS price
+    FROM products p
+    JOIN product_compatibilities pc ON pc.product_id = p.id
+    WHERE p.category_id BETWEEN 1 AND 4
+    GROUP BY pc.device_id, p.category_id
+), series_median AS (
+    SELECT d.series, m.category_id,
+           percentile_cont(0.5) WITHIN GROUP (ORDER BY m.price) AS price
+    FROM device_min m
+    JOIN devices d ON d.id = m.device_id
+    GROUP BY d.series, m.category_id
+), overall_median AS (
+    SELECT category_id, percentile_cont(0.5) WITHIN GROUP (ORDER BY price) AS price
+    FROM device_min
+    GROUP BY category_id
+)
+SELECT d.id AS device_id,
+       COALESCE(own.price, ss.price, os.price)::NUMERIC AS screen_price,
+       COALESCE(sb.price, ob.price)::NUMERIC             AS battery_price
+FROM devices d
+LEFT JOIN device_min own   ON own.device_id = d.id AND own.category_id = 1
+LEFT JOIN series_median ss ON ss.series = d.series AND ss.category_id = 1
+LEFT JOIN series_median sb ON sb.series = d.series AND sb.category_id = 2
+CROSS JOIN (SELECT price FROM overall_median WHERE category_id = 1) os
+CROSS JOIN (SELECT price FROM overall_median WHERE category_id = 2) ob;
+
+INSERT INTO products (sku, name, description, category_id, color, variant, price, stock_quantity)
+SELECT 'UT-' || t.code || '-' || lpad(d.id::TEXT, 3, '0'),
+       d.model_name || ' ' || t.label || COALESCE(' - ' || t.color, ''),
+       'Compatible replacement ' || lower(t.label) || ' for ' || d.model_name
+           || COALESCE(' (' || d.model_code || ')', '')
+           || '. Quality-checked by UmTech before shipping, 6-month warranty. Not an original Samsung service part.',
+       t.category_id,
+       t.color,
+       'Compatible',
+       GREATEST(9.90, ROUND(
+           CASE t.category_id
+               WHEN 1 THEN r.screen_price
+               WHEN 2 THEN r.battery_price
+               ELSE LEAST(GREATEST(r.screen_price * t.ratio, t.min_price), t.max_price)
+           END
+           * (0.94 + ((d.id * 37 + t.category_id * 11) % 13) / 100.0) / 10) * 10 - 0.10),
+       (d.id * 7 + t.category_id * 5) % 31
+FROM devices d
+CROSS JOIN part_type t
+JOIN reference_price r ON r.device_id = d.id
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM product_compatibilities pc
+    JOIN products p ON p.id = pc.product_id
+    WHERE pc.device_id = d.id AND p.category_id = t.category_id
+);
+
+INSERT INTO product_compatibilities (product_id, device_id)
+SELECT id, substring(sku FROM '[0-9]+$')::BIGINT
+FROM products
+WHERE sku ~ '^UT-(SCR|BAT|BCV|FRM)-[0-9]+$';
+
+-- ---------------------------------------------------------------------
+-- 3a. More accessories and a new "Charging Kits" category (bundles)
+-- ---------------------------------------------------------------------
+INSERT INTO categories (id, name, slug, description, product_type) VALUES
+(13, 'Charging Kits', 'charging-kits', 'Adapter and cable bundles, cheaper than buying the parts one by one.', 'ACCESSORY');
+SELECT setval(pg_get_serial_sequence('categories','id'), (SELECT MAX(id) FROM categories));
+
+INSERT INTO products (sku, name, description, category_id, color, variant, price, stock_quantity) VALUES
+('UT-ACC-017', '15W USB-C Charger', 'Compact 15W USB-C wall charger for phones, earbuds and watches.', 5, 'White', NULL, 249.00, 38),
+('UT-ACC-018', '35W Dual-Port Charger (USB-C + USB-A)', 'Charges two devices at once: up to 35W from USB-C, or 25W + 10W when both ports are used.', 5, 'Black', NULL, 549.00, 26),
+('UT-ACC-019', '65W GaN Trio Charger', 'Small GaN charger with two USB-C ports and one USB-A port. Powers a phone, a tablet and a laptop together.', 5, 'White', NULL, 899.00, 14),
+('UT-ACC-020', '45W Dual USB-C Car Charger', 'Car charger with two USB-C ports. Super Fast Charging 2.0 on one port, 15W on the other.', 5, 'Black', NULL, 449.00, 31),
+('UT-ACC-021', 'USB-C to USB-C Cable 1.8m 5A', '5A cable needed for full 45W Super Fast Charging 2.0. 1.8 meters long.', 6, 'Black', NULL, 249.00, 44),
+('UT-ACC-022', 'USB-A to USB-C Cable 1m', 'For older chargers, car ports and computers that only have USB-A.', 6, 'White', NULL, 129.00, 52),
+('UT-ACC-023', 'Micro USB Cable 1m', 'For older Galaxy J, A and Tab models with a Micro USB port.', 6, 'Black', NULL, 99.00, 35),
+('UT-ACC-024', '20000 mAh Power Bank 45W', 'High-capacity power bank with 45W USB-C output; charges most phones three to four times.', 7, 'Gray', NULL, 1499.00, 12),
+('UT-ACC-025', '5000 mAh Magnetic Wireless Power Bank', 'Snaps to the back of a magnetic case and charges wirelessly at 7.5W.', 7, 'White', NULL, 899.00, 19),
+('UT-ACC-026', 'USB-C Earphones with Braided Cable', 'In-ear earphones with USB-C connector, tangle-free braided cable and microphone.', 8, 'Black', NULL, 299.00, 27),
+('UT-ACC-027', 'Sport Bluetooth Earbuds', 'Water-resistant (IPX5) earbuds with ear hooks and 30 hours of total play time.', 9, 'Black', NULL, 999.00, 22),
+('UT-ACC-028', '3-in-1 Wireless Charging Station', 'Charges a phone, earbuds and a smartwatch at the same time. Adapter included.', 12, 'Black', NULL, 1199.00, 9),
+('UT-ACC-029', '15W Dual Wireless Charging Pad', 'Two charging areas: phone and earbuds, or two phones, on one pad.', 12, 'White', NULL, 749.00, 16),
+('UT-KIT-001', '15W Charging Kit: Adapter + USB-C Cable 1m',
+ 'Contains: 15W USB-C Charger and USB-C to USB-C Cable 1m. Separately ₺398.00, in the kit ₺329.00 (you save ₺69.00).', 13, 'White', NULL, 329.00, 30),
+('UT-KIT-002', '25W Charging Kit: Adapter + USB-C Cable 1m',
+ 'Contains: 25W USB-C Fast Charger and USB-C to USB-C Cable 1m. Separately ₺548.00, in the kit ₺469.00 (you save ₺79.00).', 13, 'Black', NULL, 469.00, 41),
+('UT-KIT-003', '45W Charging Kit: Adapter + USB-C Cable 1.8m 5A',
+ 'Contains: 45W USB-C Super Fast Charger and the 5A cable needed for full 45W speed. Separately ₺848.00, in the kit ₺719.00 (you save ₺129.00).', 13, 'Black', NULL, 719.00, 25),
+('UT-KIT-004', 'Home Kit: 25W + 45W Adapters with Two Cables',
+ 'Contains: 25W and 45W USB-C chargers, USB-C Cable 1m and USB-C Cable 1.8m 5A. Separately ₺1,396.00, in the kit ₺1,149.00 (you save ₺247.00).', 13, 'Black', NULL, 1149.00, 11),
+('UT-KIT-005', 'Travel Kit: 25W Adapter + Cable + 10000 mAh Power Bank',
+ 'Contains: 25W USB-C Fast Charger, USB-C Cable 1m and 10000 mAh Power Bank. Separately ₺1,247.00, in the kit ₺1,049.00 (you save ₺198.00).', 13, 'Black', NULL, 1049.00, 17),
+('UT-KIT-006', 'Car & Home Kit: 25W Adapter + 45W Car Charger + 2 Cables',
+ 'Contains: 25W USB-C Fast Charger, 45W Dual USB-C Car Charger and two USB-C Cables 1m. Separately ₺1,146.00, in the kit ₺949.00 (you save ₺197.00).', 13, 'Black', NULL, 949.00, 14);
+
+-- ---------------------------------------------------------------------
+-- 3b. Cases and screen protectors made for popular current models
+-- ---------------------------------------------------------------------
+CREATE TEMP TABLE fit_accessory (
+    code        TEXT PRIMARY KEY,
+    category_id BIGINT  NOT NULL,
+    label       TEXT    NOT NULL,
+    description TEXT    NOT NULL,
+    color       TEXT,
+    base_price  NUMERIC NOT NULL
+) ON COMMIT DROP;
+INSERT INTO fit_accessory VALUES
+('CLR', 10, 'Clear Case',          'Transparent shock-absorbing case with raised edges around the camera and screen.', NULL,    179),
+('SIL', 10, 'Silicone Case',       'Soft-touch silicone case with a microfiber lining inside.',                        'Navy',  229),
+('ARM', 10, 'Rugged Armor Case',   'Two-layer case that protects against drops from up to 2 meters.',                  'Black', 299),
+('WLT', 10, 'Wallet Flip Case',    'Faux-leather flip cover with two card slots; folds into a stand for videos.',      'Black', 269),
+('TGL', 11, 'Tempered Glass Screen Protector', '9H tempered glass with an installation frame for bubble-free fitting.', NULL, 99),
+('PRV', 11, 'Privacy Screen Protector',        '9H tempered glass that hides the screen from people at your side.',    NULL, 159),
+('CAM', 11, 'Camera Lens Protector',           'Tempered glass rings that protect each rear camera lens.',            NULL, 89);
+
+INSERT INTO products (sku, name, description, category_id, color, variant, price, stock_quantity)
+SELECT 'UT-' || a.code || '-' || lpad(d.id::TEXT, 3, '0'),
+       a.label || ' for ' || d.model_name,
+       a.description || ' Made for ' || d.model_name || '; cut-outs match its buttons and cameras.',
+       a.category_id,
+       a.color,
+       NULL,
+       a.base_price
+           + CASE WHEN d.series = 'S Series' THEN 30 ELSE 0 END
+           + CASE WHEN d.model_name ~ '(Plus|Ultra)$' THEN 20 ELSE 0 END,
+       5 + (d.id * 13 + length(a.code) * 7 + ascii(a.code)) % 36
+FROM devices d
+CROSS JOIN fit_accessory a
+WHERE d.model_name IN (
+    'Galaxy A15', 'Galaxy A16', 'Galaxy A25', 'Galaxy A26', 'Galaxy A35', 'Galaxy A36',
+    'Galaxy A54', 'Galaxy A55', 'Galaxy A56',
+    'Galaxy S23', 'Galaxy S24', 'Galaxy S24 FE', 'Galaxy S25', 'Galaxy S25 Ultra',
+    'Galaxy S26', 'Galaxy S26 Plus', 'Galaxy S26 Ultra'
+);
+
+INSERT INTO product_compatibilities (product_id, device_id)
+SELECT id, substring(sku FROM '[0-9]+$')::BIGINT
+FROM products
+WHERE sku ~ '^UT-(CLR|SIL|ARM|WLT|TGL|PRV|CAM)-[0-9]+$';
+
+SELECT setval(pg_get_serial_sequence('products','id'), (SELECT MAX(id) FROM products));
+
 INSERT INTO stock_movements (product_id, movement_type, quantity, previous_stock, new_stock, reason)
 SELECT id, 'STOCK_IN', stock_quantity, 0, stock_quantity, 'Initial stock (seed data)' FROM products WHERE stock_quantity > 0;
 -- Admin account. The login itself lives in Firebase Authentication;

@@ -74,7 +74,7 @@ export default function AddProductTab() {
       )}
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
-        <TextField label="SKU (Samsung stock code)" required value={form.sku} onChange={set('sku')}
+        <TextField label="SKU (Samsung stock code or UT- code)" required value={form.sku} onChange={set('sku')}
           placeholder="e.g. GH82-31204A" {...fe('sku')} />
         <TextField select label="Category" required value={form.categoryId} onChange={set('categoryId')}
           {...fe('categoryId')}>

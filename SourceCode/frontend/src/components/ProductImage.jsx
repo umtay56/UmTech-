@@ -12,6 +12,7 @@ import PhoneAndroidIcon from '@mui/icons-material/PhoneAndroid';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import WifiTetheringIcon from '@mui/icons-material/WifiTethering';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
+import ElectricalServicesIcon from '@mui/icons-material/ElectricalServices';
 
 // Most parts have no photo yet, so each category gets its own icon instead.
 const CATEGORY_ICONS = {
@@ -27,6 +28,7 @@ const CATEGORY_ICONS = {
   10: PhoneAndroidIcon,
   11: ShieldOutlinedIcon,
   12: WifiTetheringIcon,
+  13: ElectricalServicesIcon,
 };
 
 export default function ProductImage({ imageUrl, categoryId, name, height = 160 }) {

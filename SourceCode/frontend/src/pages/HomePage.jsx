@@ -28,10 +28,10 @@ export default function HomePage() {
         sx={{ p: { xs: 3, md: 5 }, color: 'white', background: `linear-gradient(120deg, ${NAVY} 0%, ${BLUE} 100%)` }}
       >
         <Typography variant="h3" component="h1" sx={{ fontSize: { xs: 28, md: 40 }, mb: 1 }}>
-          Original parts for your Samsung
+          Every part for your Samsung
         </Typography>
         <Typography sx={{ opacity: 0.9, mb: 3, maxWidth: 640 }}>
-          Screens, batteries and back covers with Samsung stock codes, plus everyday accessories.
+          Screens, batteries, back covers and frames for every model, plus chargers, cases and kits.
           Select your model to see only the parts that fit.
         </Typography>
         <Paper sx={{ p: 2 }}>
@@ -40,8 +40,8 @@ export default function HomePage() {
       </Paper>
 
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-        <Benefit icon={VerifiedOutlinedIcon} title="Original Samsung parts"
-          text="Every part is listed with its Samsung stock code." />
+        <Benefit icon={VerifiedOutlinedIcon} title="Original or compatible"
+          text="Original parts show their Samsung stock code; compatible parts are marked and quality-checked." />
         <Benefit icon={LocalShippingOutlinedIcon} title="Fast shipping"
           text="Orders are prepared on the same working day." />
         <Benefit icon={SupportAgentOutlinedIcon} title="Ask before you buy"

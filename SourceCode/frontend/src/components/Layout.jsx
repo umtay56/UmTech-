@@ -233,7 +233,7 @@ function Footer() {
         <Stack sx={{ justifyContent: 'space-between' }} direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <Box>
             <Typography variant="subtitle1" sx={{ color: 'white', fontWeight: 700 }}>UmTech</Typography>
-            <Typography variant="body2">Original Samsung spare parts and accessories.</Typography>
+            <Typography variant="body2">Samsung spare parts and accessories.</Typography>
           </Box>
           <Box>
             <Typography variant="body2">Prices include VAT. Payment is simulated for this demo.</Typography>
