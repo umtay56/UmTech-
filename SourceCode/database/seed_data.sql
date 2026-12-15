@@ -2,7 +2,7 @@
 -- UmTech seed data
 -- Source: Son_Kullanici_2026_TEMMUZ.xlsx (prices valid from 01.07.2026, VAT included)
 -- Spare parts come from the Excel file; stock quantities are random demo values.
--- Accessories (UT-ACC/UT-KIT) and generated parts (UT-SCR/BAT/BCV/FRM, cases and
+-- Accessories (UT-ACC/UT-KIT, Turkish retail price level) and generated parts (UT-SCR/BAT/BCV/FRM, cases and
 -- protectors) are UmTech demo products; see "CATALOG CLEAN-UP AND COMPLETION" below.
 -- Run AFTER schema.sql
 -- =====================================================================
@@ -1382,18 +1382,18 @@ INSERT INTO products (id, sku, name, description, category_id, color, variant, p
 (1104, 'GH97-26181B', 'Galaxy A32 Middle Frame - White', 'Samsung service part, stock code GH97-26181B. Compatible with: Galaxy A32', 4, 'White', NULL, 571.37, 5),
 (1105, 'GH97-26181C', 'Galaxy A32 Middle Frame - Blue', 'Samsung service part, stock code GH97-26181C. Compatible with: Galaxy A32', 4, 'Blue', NULL, 647.98, 23),
 (1106, 'GH97-26181D', 'Galaxy A32 Middle Frame - Violet', 'Samsung service part, stock code GH97-26181D. Compatible with: Galaxy A32', 4, 'Violet', NULL, 571.37, 6),
-(1107, 'UT-ACC-001', '25W USB-C Fast Charger', '25W USB-C wall charger with fast charging support.', 5, NULL, NULL, 399.00, 24),
-(1108, 'UT-ACC-002', '45W USB-C Super Fast Charger', '45W USB-C wall charger for supported Samsung phones and tablets.', 5, NULL, NULL, 599.00, 43),
-(1109, 'UT-ACC-003', 'USB-C to USB-C Cable 1m', 'Durable 1 meter USB-C charging and data cable.', 6, NULL, NULL, 149.00, 22),
-(1110, 'UT-ACC-004', 'USB-C to USB-C Cable 2m 60W', '2 meter braided cable supporting up to 60W charging.', 6, NULL, NULL, 219.00, 59),
-(1111, 'UT-ACC-005', '10000 mAh Power Bank', 'Compact 10000 mAh power bank with USB-C and USB-A ports.', 7, NULL, NULL, 699.00, 17),
-(1112, 'UT-ACC-006', '20000 mAh Power Bank 25W', '20000 mAh power bank with 25W fast charging.', 7, NULL, NULL, 1099.00, 21),
-(1113, 'UT-ACC-007', 'USB-C Wired Earphones', 'In-ear earphones with USB-C connector and microphone.', 8, NULL, NULL, 249.00, 46),
-(1114, 'UT-ACC-008', '3.5mm Wired Earphones', 'In-ear earphones with 3.5mm jack and inline remote.', 8, NULL, NULL, 129.00, 27),
-(1115, 'UT-ACC-009', 'Bluetooth Earbuds', 'Bluetooth 5.3 earbuds with charging case.', 9, NULL, NULL, 799.00, 57),
-(1116, 'UT-ACC-010', 'Bluetooth Earbuds Pro ANC', 'Earbuds with active noise cancellation and charging case.', 9, NULL, NULL, 1499.00, 41),
-(1121, 'UT-ACC-015', '15W Wireless Charging Pad', '15W Qi wireless charging pad.', 12, NULL, NULL, 349.00, 52),
-(1122, 'UT-ACC-016', '15W Wireless Charging Stand', '15W Qi wireless charging stand with angled design.', 12, NULL, NULL, 449.00, 18);
+(1107, 'UT-ACC-001', '25W USB-C Fast Charger', '25W USB-C wall charger with fast charging support.', 5, NULL, NULL, 699.90, 24),
+(1108, 'UT-ACC-002', '45W USB-C Super Fast Charger', '45W USB-C wall charger for supported Samsung phones and tablets.', 5, NULL, NULL, 1099.90, 43),
+(1109, 'UT-ACC-003', 'USB-C to USB-C Cable 1m', 'Durable 1 meter USB-C charging and data cable.', 6, NULL, NULL, 249.90, 22),
+(1110, 'UT-ACC-004', 'USB-C to USB-C Cable 2m 60W', '2 meter braided cable supporting up to 60W charging.', 6, NULL, NULL, 349.90, 59),
+(1111, 'UT-ACC-005', '10000 mAh Power Bank', 'Compact 10000 mAh power bank with USB-C and USB-A ports.', 7, NULL, NULL, 899.90, 17),
+(1112, 'UT-ACC-006', '20000 mAh Power Bank 25W', '20000 mAh power bank with 25W fast charging.', 7, NULL, NULL, 1399.90, 21),
+(1113, 'UT-ACC-007', 'USB-C Wired Earphones', 'In-ear earphones with USB-C connector and microphone.', 8, NULL, NULL, 399.90, 46),
+(1114, 'UT-ACC-008', '3.5mm Wired Earphones', 'In-ear earphones with 3.5mm jack and inline remote.', 8, NULL, NULL, 249.90, 27),
+(1115, 'UT-ACC-009', 'Bluetooth Earbuds', 'Bluetooth 5.3 earbuds with charging case.', 9, NULL, NULL, 1299.90, 57),
+(1116, 'UT-ACC-010', 'Bluetooth Earbuds Pro ANC', 'Earbuds with active noise cancellation and charging case.', 9, NULL, NULL, 2499.90, 41),
+(1121, 'UT-ACC-015', '15W Wireless Charging Pad', '15W Qi wireless charging pad.', 12, NULL, NULL, 599.90, 52),
+(1122, 'UT-ACC-016', '15W Wireless Charging Stand', '15W Qi wireless charging stand with angled design.', 12, NULL, NULL, 749.90, 18);
 INSERT INTO product_compatibilities (product_id, device_id) VALUES
 (1, 221),
 (1, 224),
@@ -2762,37 +2762,39 @@ WHERE sku ~ '^UT-(SCR|BAT|BCV|FRM)-[0-9]+$';
 
 -- ---------------------------------------------------------------------
 -- 3a. More accessories and a new "Charging Kits" category (bundles)
+--     Accessory prices follow Turkish retail prices (December 2026) and end in ,90
+--     as usual in Turkish shops; kits cost about 12-15 % less than their parts.
 -- ---------------------------------------------------------------------
 INSERT INTO categories (id, name, slug, description, product_type) VALUES
 (13, 'Charging Kits', 'charging-kits', 'Adapter and cable bundles, cheaper than buying the parts one by one.', 'ACCESSORY');
 SELECT setval(pg_get_serial_sequence('categories','id'), (SELECT MAX(id) FROM categories));
 
 INSERT INTO products (sku, name, description, category_id, color, variant, price, stock_quantity) VALUES
-('UT-ACC-017', '15W USB-C Charger', 'Compact 15W USB-C wall charger for phones, earbuds and watches.', 5, 'White', NULL, 249.00, 38),
-('UT-ACC-018', '35W Dual-Port Charger (USB-C + USB-A)', 'Charges two devices at once: up to 35W from USB-C, or 25W + 10W when both ports are used.', 5, 'Black', NULL, 549.00, 26),
-('UT-ACC-019', '65W GaN Trio Charger', 'Small GaN charger with two USB-C ports and one USB-A port. Powers a phone, a tablet and a laptop together.', 5, 'White', NULL, 899.00, 14),
-('UT-ACC-020', '45W Dual USB-C Car Charger', 'Car charger with two USB-C ports. Super Fast Charging 2.0 on one port, 15W on the other.', 5, 'Black', NULL, 449.00, 31),
-('UT-ACC-021', 'USB-C to USB-C Cable 1.8m 5A', '5A cable needed for full 45W Super Fast Charging 2.0. 1.8 meters long.', 6, 'Black', NULL, 249.00, 44),
-('UT-ACC-022', 'USB-A to USB-C Cable 1m', 'For older chargers, car ports and computers that only have USB-A.', 6, 'White', NULL, 129.00, 52),
-('UT-ACC-023', 'Micro USB Cable 1m', 'For older Galaxy J, A and Tab models with a Micro USB port.', 6, 'Black', NULL, 99.00, 35),
-('UT-ACC-024', '20000 mAh Power Bank 45W', 'High-capacity power bank with 45W USB-C output; charges most phones three to four times.', 7, 'Gray', NULL, 1499.00, 12),
-('UT-ACC-025', '5000 mAh Magnetic Wireless Power Bank', 'Snaps to the back of a magnetic case and charges wirelessly at 7.5W.', 7, 'White', NULL, 899.00, 19),
-('UT-ACC-026', 'USB-C Earphones with Braided Cable', 'In-ear earphones with USB-C connector, tangle-free braided cable and microphone.', 8, 'Black', NULL, 299.00, 27),
-('UT-ACC-027', 'Sport Bluetooth Earbuds', 'Water-resistant (IPX5) earbuds with ear hooks and 30 hours of total play time.', 9, 'Black', NULL, 999.00, 22),
-('UT-ACC-028', '3-in-1 Wireless Charging Station', 'Charges a phone, earbuds and a smartwatch at the same time. Adapter included.', 12, 'Black', NULL, 1199.00, 9),
-('UT-ACC-029', '15W Dual Wireless Charging Pad', 'Two charging areas: phone and earbuds, or two phones, on one pad.', 12, 'White', NULL, 749.00, 16),
+('UT-ACC-017', '15W USB-C Charger', 'Compact 15W USB-C wall charger for phones, earbuds and watches.', 5, 'White', NULL, 449.90, 38),
+('UT-ACC-018', '35W Dual-Port Charger (USB-C + USB-A)', 'Charges two devices at once: up to 35W from USB-C, or 25W + 10W when both ports are used.', 5, 'Black', NULL, 899.90, 26),
+('UT-ACC-019', '65W GaN Trio Charger', 'Small GaN charger with two USB-C ports and one USB-A port. Powers a phone, a tablet and a laptop together.', 5, 'White', NULL, 1599.90, 14),
+('UT-ACC-020', '45W Dual USB-C Car Charger', 'Car charger with two USB-C ports. Super Fast Charging 2.0 on one port, 15W on the other.', 5, 'Black', NULL, 799.90, 31),
+('UT-ACC-021', 'USB-C to USB-C Cable 1.8m 5A', '5A cable needed for full 45W Super Fast Charging 2.0. 1.8 meters long.', 6, 'Black', NULL, 399.90, 44),
+('UT-ACC-022', 'USB-A to USB-C Cable 1m', 'For older chargers, car ports and computers that only have USB-A.', 6, 'White', NULL, 199.90, 52),
+('UT-ACC-023', 'Micro USB Cable 1m', 'For older Galaxy J, A and Tab models with a Micro USB port.', 6, 'Black', NULL, 149.90, 35),
+('UT-ACC-024', '20000 mAh Power Bank 45W', 'High-capacity power bank with 45W USB-C output; charges most phones three to four times.', 7, 'Gray', NULL, 1899.90, 12),
+('UT-ACC-025', '5000 mAh Magnetic Wireless Power Bank', 'Snaps to the back of a magnetic case and charges wirelessly at 7.5W.', 7, 'White', NULL, 1099.90, 19),
+('UT-ACC-026', 'USB-C Earphones with Braided Cable', 'In-ear earphones with USB-C connector, tangle-free braided cable and microphone.', 8, 'Black', NULL, 499.90, 27),
+('UT-ACC-027', 'Sport Bluetooth Earbuds', 'Water-resistant (IPX5) earbuds with ear hooks and 30 hours of total play time.', 9, 'Black', NULL, 1599.90, 22),
+('UT-ACC-028', '3-in-1 Wireless Charging Station', 'Charges a phone, earbuds and a smartwatch at the same time. Adapter included.', 12, 'Black', NULL, 1899.90, 9),
+('UT-ACC-029', '15W Dual Wireless Charging Pad', 'Two charging areas: phone and earbuds, or two phones, on one pad.', 12, 'White', NULL, 1099.90, 16),
 ('UT-KIT-001', '15W Charging Kit: Adapter + USB-C Cable 1m',
- 'Contains: 15W USB-C Charger and USB-C to USB-C Cable 1m. Separately ₺398.00, in the kit ₺329.00 (you save ₺69.00).', 13, 'White', NULL, 329.00, 30),
+ 'Contains: 15W USB-C Charger and USB-C to USB-C Cable 1m. Separately ₺699.80, in the kit ₺599.90 (you save ₺99.90).', 13, 'White', NULL, 599.90, 30),
 ('UT-KIT-002', '25W Charging Kit: Adapter + USB-C Cable 1m',
- 'Contains: 25W USB-C Fast Charger and USB-C to USB-C Cable 1m. Separately ₺548.00, in the kit ₺469.00 (you save ₺79.00).', 13, 'Black', NULL, 469.00, 41),
+ 'Contains: 25W USB-C Fast Charger and USB-C to USB-C Cable 1m. Separately ₺949.80, in the kit ₺849.90 (you save ₺99.90).', 13, 'Black', NULL, 849.90, 41),
 ('UT-KIT-003', '45W Charging Kit: Adapter + USB-C Cable 1.8m 5A',
- 'Contains: 45W USB-C Super Fast Charger and the 5A cable needed for full 45W speed. Separately ₺848.00, in the kit ₺719.00 (you save ₺129.00).', 13, 'Black', NULL, 719.00, 25),
+ 'Contains: 45W USB-C Super Fast Charger and the 5A cable needed for full 45W speed. Separately ₺1,499.80, in the kit ₺1,299.90 (you save ₺199.90).', 13, 'Black', NULL, 1299.90, 25),
 ('UT-KIT-004', 'Home Kit: 25W + 45W Adapters with Two Cables',
- 'Contains: 25W and 45W USB-C chargers, USB-C Cable 1m and USB-C Cable 1.8m 5A. Separately ₺1,396.00, in the kit ₺1,149.00 (you save ₺247.00).', 13, 'Black', NULL, 1149.00, 11),
+ 'Contains: 25W and 45W USB-C chargers, USB-C Cable 1m and USB-C Cable 1.8m 5A. Separately ₺2,449.60, in the kit ₺2,099.90 (you save ₺349.70).', 13, 'Black', NULL, 2099.90, 11),
 ('UT-KIT-005', 'Travel Kit: 25W Adapter + Cable + 10000 mAh Power Bank',
- 'Contains: 25W USB-C Fast Charger, USB-C Cable 1m and 10000 mAh Power Bank. Separately ₺1,247.00, in the kit ₺1,049.00 (you save ₺198.00).', 13, 'Black', NULL, 1049.00, 17),
+ 'Contains: 25W USB-C Fast Charger, USB-C Cable 1m and 10000 mAh Power Bank. Separately ₺1,849.70, in the kit ₺1,599.90 (you save ₺249.80).', 13, 'Black', NULL, 1599.90, 17),
 ('UT-KIT-006', 'Car & Home Kit: 25W Adapter + 45W Car Charger + 2 Cables',
- 'Contains: 25W USB-C Fast Charger, 45W Dual USB-C Car Charger and two USB-C Cables 1m. Separately ₺1,146.00, in the kit ₺949.00 (you save ₺197.00).', 13, 'Black', NULL, 949.00, 14);
+ 'Contains: 25W USB-C Fast Charger, 45W Dual USB-C Car Charger and two USB-C Cables 1m. Separately ₺1,999.60, in the kit ₺1,749.90 (you save ₺249.70).', 13, 'Black', NULL, 1749.90, 14);
 
 -- ---------------------------------------------------------------------
 -- 3b. Cases and screen protectors for EVERY device, one listing per type:
@@ -2808,15 +2810,15 @@ CREATE TEMP TABLE fit_accessory (
 ) ON COMMIT DROP;
 INSERT INTO fit_accessory VALUES
 ('TGL', 11, 'Tempered Glass Screen Protector',
- '9H tempered glass: hard, clear and scratch-proof. Comes with an installation frame for bubble-free fitting.', NULL, 149),
+ '9H tempered glass: hard, clear and scratch-proof. Comes with an installation frame for bubble-free fitting.', NULL, 249.90),
 ('HYD', 11, 'Hydrogel Screen Film',
- 'Thin, flexible film that also covers curved edges and heals small scratches by itself. The budget choice.', NULL, 79),
+ 'Thin, flexible film that also covers curved edges and heals small scratches by itself. The budget choice.', NULL, 179.90),
 ('CLR', 10, 'Clear Case',
- 'Transparent shock-absorbing case with raised edges around the camera and screen.', NULL, 179),
+ 'Transparent shock-absorbing case with raised edges around the camera and screen.', NULL, 299.90),
 ('SIL', 10, 'Silicone Case',
- 'Soft-touch silicone case with a microfiber lining inside.', 'Navy', 229),
+ 'Soft-touch silicone case with a microfiber lining inside.', 'Navy', 399.90),
 ('ARM', 10, 'Rugged Armor Case',
- 'Two-layer case that protects against drops from up to 2 meters.', 'Black', 299);
+ 'Two-layer case that protects against drops from up to 2 meters.', 'Black', 499.90);
 
 INSERT INTO products (sku, name, description, category_id, color, variant, price, stock_quantity)
 SELECT 'UT-' || a.code || '-' || lpad(d.id::TEXT, 3, '0'),
@@ -2826,9 +2828,9 @@ SELECT 'UT-' || a.code || '-' || lpad(d.id::TEXT, 3, '0'),
        a.color,
        NULL,
        a.base_price
-           + CASE d.series WHEN 'S Series' THEN 30 WHEN 'Note Series' THEN 30
-                           WHEN 'Z Series' THEN 50 WHEN 'Tab Series' THEN 70 ELSE 0 END
-           + CASE WHEN d.model_name ~ '(Plus|Ultra|\+)$' THEN 20 ELSE 0 END,
+           + CASE d.series WHEN 'S Series' THEN 50 WHEN 'Note Series' THEN 50
+                           WHEN 'Z Series' THEN 100 WHEN 'Tab Series' THEN 150 ELSE 0 END
+           + CASE WHEN d.model_name ~ '(Plus|Ultra|\+)$' THEN 50 ELSE 0 END,
        (d.id * 13 + ascii(a.code) * 7) % 41
 FROM devices d
 CROSS JOIN fit_accessory a;

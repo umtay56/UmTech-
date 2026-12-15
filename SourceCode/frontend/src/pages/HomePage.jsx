@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { Box, Card, CardActionArea, Chip, Paper, Stack, Typography } from '@mui/material';
+import { Box, Card, CardActionArea, Paper, Stack, Typography } from '@mui/material';
 import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined';
 import HeadphonesOutlinedIcon from '@mui/icons-material/HeadphonesOutlined';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
@@ -11,24 +11,15 @@ import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import ModelSearch from '../components/ModelSearch';
 import { CATEGORY_ICONS } from '../components/ProductImage';
 import { api } from '../api/client';
-import { loadDevices, setMyDevice } from '../utils/devices';
 import { BLUE, NAVY } from '../theme';
-
-const POPULAR_MODELS = ['Galaxy S26 Ultra', 'Galaxy S25', 'Galaxy S24', 'Galaxy A56', 'Galaxy A55', 'Galaxy A54',
-  'Galaxy A36', 'Galaxy A16', 'Galaxy Z Flip 6'];
 
 /** Home page: one clear task first (find my model), then two ways to browse. */
 export default function HomePage() {
   const [categories, setCategories] = useState([]);
-  const [popular, setPopular] = useState([]);
 
   useEffect(() => {
     document.title = 'UmTech | Samsung Spare Parts & Accessories';
     api.get('/api/categories').then(setCategories).catch(() => setCategories([]));
-    loadDevices()
-      .then((devices) => setPopular(POPULAR_MODELS.map((name) => devices.find((d) => d.modelName === name))
-        .filter(Boolean)))
-      .catch(() => setPopular([]));
   }, []);
 
   const accessories = categories.filter((c) => c.productType === 'ACCESSORY');
@@ -48,19 +39,6 @@ export default function HomePage() {
         <Box sx={{ maxWidth: 560, mx: 'auto' }}>
           <ModelSearch label="Type your model, e.g. Galaxy A54" dark />
         </Box>
-        <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, justifyContent: 'center', mt: 2.5 }}>
-          {popular.map((d) => (
-            <Chip
-              key={d.id}
-              label={d.modelName.replace(/^Galaxy /, '')}
-              component={RouterLink}
-              to={`/devices/${d.id}`}
-              onClick={() => setMyDevice(d)}
-              clickable
-              sx={{ color: 'white', bgcolor: 'rgba(255,255,255,0.12)', '&:hover': { bgcolor: 'rgba(255,255,255,0.22)' } }}
-            />
-          ))}
-        </Stack>
       </Paper>
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
