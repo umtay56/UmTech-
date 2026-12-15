@@ -54,9 +54,9 @@ function Header() {
   return (
     <AppBar position="sticky" color="inherit" elevation={0} sx={{ borderBottom: '1px solid #E1E6F0' }}>
       <Container maxWidth="lg">
-        <Toolbar disableGutters sx={{ gap: 2, minHeight: { xs: 64, md: 76 }, flexWrap: { xs: 'wrap', md: 'nowrap' } }}>
+        <Toolbar disableGutters sx={{ gap: { xs: 2, md: 4 }, minHeight: { xs: 72, md: 104 }, flexWrap: { xs: 'wrap', md: 'nowrap' } }}>
           <Box component={RouterLink} to="/" sx={{ display: 'flex', alignItems: 'center' }} aria-label="UmTech home">
-            <Box component="img" src={logo} alt="UmTech Samsung spare parts" sx={{ height: { xs: 44, md: 56 } }} />
+            <Box component="img" src={logo} alt="UmTech Samsung spare parts" sx={{ height: { xs: 52, md: 80 }, display: 'block' }} />
           </Box>
 
           <Box
@@ -68,8 +68,12 @@ function Header() {
           >
             <TextField
               fullWidth
-              size="small"
               placeholder="Search by part name, model or SKU (e.g. A54 battery)"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 3, bgcolor: '#F6F8FC', height: { xs: 46, md: 54 }, fontSize: { md: 16 },
+                },
+              }}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               slotProps={{
@@ -85,7 +89,7 @@ function Header() {
             />
           </Box>
 
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', ml: 'auto' }}>
+          <Stack direction="row" spacing={{ xs: 1, md: 1.5 }} sx={{ alignItems: 'center', ml: 'auto' }}>
             <CartButton />
             <AccountMenu />
           </Stack>
@@ -99,9 +103,10 @@ function CartButton() {
   const { count } = useCart();
   return (
     <Tooltip title="Cart">
-      <IconButton component={RouterLink} to="/cart" color="primary" aria-label={`Cart, ${count} items`}>
+      <IconButton component={RouterLink} to="/cart" color="primary" aria-label={`Cart, ${count} items`}
+        sx={{ width: { md: 52 }, height: { md: 52 } }}>
         <Badge badgeContent={count} color="secondary" max={99}>
-          <ShoppingCartOutlinedIcon />
+          <ShoppingCartOutlinedIcon sx={{ fontSize: { md: 30 } }} />
         </Badge>
       </IconButton>
     </Tooltip>
@@ -117,7 +122,8 @@ function AccountMenu() {
   if (loading) return null;
   if (!isLoggedIn) {
     return (
-      <Button variant="contained" component={RouterLink} to="/login" startIcon={<PersonOutlineIcon />}>
+      <Button variant="contained" component={RouterLink} to="/login" startIcon={<PersonOutlineIcon />}
+        sx={{ height: { md: 48 }, px: { md: 3 }, fontSize: { md: 16 }, borderRadius: 3 }}>
         Sign in
       </Button>
     );
@@ -139,8 +145,9 @@ function AccountMenu() {
       <Button
         color="primary"
         onClick={(e) => setAnchor(e.currentTarget)}
-        startIcon={<AccountCircleOutlinedIcon />}
+        startIcon={<AccountCircleOutlinedIcon sx={{ fontSize: { md: '28px !important' } }} />}
         aria-haspopup="menu"
+        sx={{ height: { md: 48 }, fontSize: { md: 16 }, borderRadius: 3 }}
       >
         <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
           {profile.fullName.split(' ')[0]}
