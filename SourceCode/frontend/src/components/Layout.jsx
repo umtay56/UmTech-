@@ -175,19 +175,60 @@ function AccountMenu() {
   );
 }
 
+const FOOTER_LINKS = [
+  ['Shop', [
+    ['Spare parts', '/products?productType=SPARE_PART'],
+    ['Accessories', '/products?productType=ACCESSORY'],
+    ['Charging kits', '/products?categoryId=13'],
+    ['Phone cases', '/products?categoryId=10'],
+  ]],
+  ['Your account', [
+    ['My orders', '/orders'],
+    ['My questions', '/questions'],
+    ['Profile', '/profile'],
+    ['Cart', '/cart'],
+  ]],
+];
+
 function Footer() {
+  const link = { color: 'rgba(255,255,255,0.85)', textDecoration: 'none', '&:hover': { color: 'white' } };
   return (
-    <Box component="footer" sx={{ bgcolor: NAVY, color: 'rgba(255,255,255,0.85)', py: 4, mt: 4 }}>
+    <Box component="footer" sx={{ bgcolor: NAVY, color: 'rgba(255,255,255,0.85)', pt: 5, pb: 3, mt: 6 }}>
       <Container maxWidth="lg">
-        <Stack sx={{ justifyContent: 'space-between' }} direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <Box>
-            <Typography variant="subtitle1" sx={{ color: 'white', fontWeight: 700 }}>UmTech</Typography>
-            <Typography variant="body2">Samsung spare parts and accessories.</Typography>
+        <Box sx={{ display: 'grid', gap: 4, gridTemplateColumns: { xs: '1fr 1fr', md: '2fr 1fr 1fr 1.4fr' } }}>
+          <Box sx={{ gridColumn: { xs: '1 / -1', md: 'auto' } }}>
+            <Typography variant="h6" sx={{ color: 'white', fontWeight: 700 }}>UmTech</Typography>
+            <Typography variant="body2" sx={{ mt: 1, maxWidth: 320 }}>
+              Spare parts and accessories for Samsung Galaxy phones and tablets. Choose your model and
+              see only what fits.
+            </Typography>
           </Box>
-          <Box>
-            <Typography variant="body2">Prices include VAT. Payment is simulated for this demo.</Typography>
-            <Typography variant="body2">&copy; {new Date().getFullYear()} UmTech</Typography>
+          {FOOTER_LINKS.map(([title, links]) => (
+            <Box key={title}>
+              <Typography variant="subtitle2" sx={{ color: 'white', mb: 1.5 }}>{title}</Typography>
+              <Stack spacing={1}>
+                {links.map(([label, to]) => (
+                  <Typography key={to} component={RouterLink} to={to} variant="body2" sx={link}>{label}</Typography>
+                ))}
+              </Stack>
+            </Box>
+          ))}
+          <Box sx={{ gridColumn: { xs: '1 / -1', md: 'auto' } }}>
+            <Typography variant="subtitle2" sx={{ color: 'white', mb: 1.5 }}>Good to know</Typography>
+            <Stack spacing={1}>
+              <Typography variant="body2">Prices include VAT.</Typography>
+              <Typography variant="body2">Payment is simulated for this demo; no card data is asked or stored.</Typography>
+              <Typography variant="body2">Questions about a part? Ask on its product page.</Typography>
+            </Stack>
           </Box>
+        </Box>
+        <Divider sx={{ borderColor: 'rgba(255,255,255,0.15)', my: 3 }} />
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ justifyContent: 'space-between' }}>
+          <Typography variant="caption">&copy; {new Date().getFullYear()} UmTech</Typography>
+          <Typography variant="caption" sx={{ opacity: 0.75, maxWidth: 640 }}>
+            Samsung and Galaxy are trademarks of Samsung Electronics Co., Ltd. UmTech is an independent shop
+            and is not affiliated with or endorsed by Samsung.
+          </Typography>
         </Stack>
       </Container>
     </Box>

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
-import { Alert, Box, Button, Link, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Link, Stack, TextField, Typography } from '@mui/material';
 import PageTitle from '../components/PageTitle';
+import AuthLayout from '../components/AuthLayout';
 import { firebaseErrorMessage, useAuth } from '../context/AuthContext';
 import { useNotify } from '../context/NotificationContext';
 
@@ -45,8 +46,7 @@ export default function LoginPage() {
   };
 
   return (
-    <Box sx={{ maxWidth: 440, mx: 'auto' }}>
-      <Paper variant="outlined" sx={{ p: { xs: 3, sm: 4 } }}>
+    <AuthLayout>
         <PageTitle title="Sign in" subtitle="Welcome back to UmTech" />
         <Box component="form" onSubmit={submit} noValidate>
           <Stack spacing={2}>
@@ -67,7 +67,6 @@ export default function LoginPage() {
           New to UmTech?{' '}
           <Link component={RouterLink} to="/register" state={location.state}>Create an account</Link>
         </Typography>
-      </Paper>
-    </Box>
+    </AuthLayout>
   );
 }

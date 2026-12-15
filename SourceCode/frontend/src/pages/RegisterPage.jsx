@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
-import { Alert, Box, Button, Link, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Link, Stack, TextField, Typography } from '@mui/material';
 import PageTitle from '../components/PageTitle';
+import AuthLayout from '../components/AuthLayout';
 import { firebaseErrorMessage, useAuth } from '../context/AuthContext';
 import { useNotify } from '../context/NotificationContext';
 
@@ -51,8 +52,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <Box sx={{ maxWidth: 520, mx: 'auto' }}>
-      <Paper variant="outlined" sx={{ p: { xs: 3, sm: 4 } }}>
+    <AuthLayout>
         <PageTitle title="Create account" subtitle="Order parts and track your purchases" />
         <Box component="form" onSubmit={submit} noValidate>
           <Stack spacing={2}>
@@ -80,7 +80,6 @@ export default function RegisterPage() {
           Already have an account?{' '}
           <Link component={RouterLink} to="/login" state={location.state}>Sign in</Link>
         </Typography>
-      </Paper>
-    </Box>
+    </AuthLayout>
   );
 }

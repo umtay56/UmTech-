@@ -23,6 +23,21 @@ const theme = createTheme({
     button: { textTransform: 'none', fontWeight: 600 },
   },
   components: {
+    // Page background: a very light dot grid with two soft blue glows, drawn with CSS only.
+    MuiCssBaseline: {
+      styleOverrides: {
+        body: {
+          backgroundColor: '#F4F6FB',
+          backgroundImage: [
+            'radial-gradient(rgba(11,31,92,0.07) 1px, transparent 1px)',
+            'radial-gradient(1100px 520px at 100% -10%, rgba(10,61,156,0.10), transparent 60%)',
+            'radial-gradient(900px 520px at -10% 35%, rgba(10,61,156,0.06), transparent 60%)',
+          ].join(', '),
+          backgroundSize: '22px 22px, auto, auto',
+          backgroundAttachment: 'fixed',
+        },
+      },
+    },
     MuiButton: { defaultProps: { disableElevation: true } },
     MuiCard: { defaultProps: { variant: 'outlined' } },
     MuiPaper: { styleOverrides: { outlined: { borderColor: '#E1E6F0' } } },

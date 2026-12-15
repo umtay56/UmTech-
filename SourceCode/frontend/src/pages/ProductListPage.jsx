@@ -11,10 +11,19 @@ import CatalogGrid from '../components/CatalogGrid';
 import Loading from '../components/Loading';
 import EmptyState from '../components/EmptyState';
 import PageTitle from '../components/PageTitle';
+import PageBanner from '../components/PageBanner';
+import partsBanner from '../assets/photos/banner-phones.jpg';
+import accessoriesBanner from '../assets/photos/banner-accessories.jpg';
 import { api, query } from '../api/client';
 import { compareModels, compareSeries, loadDevices } from '../utils/devices';
 
 const PAGE_SIZE = 24;
+
+// photo headers of the two main pages (only when no narrower filter is chosen)
+const BANNERS = {
+  SPARE_PART: [partsBanner, 'center 35%', 'Original Samsung and compatible parts for every Galaxy.'],
+  ACCESSORY: [accessoriesBanner, 'center', 'Chargers, cables, cases, screen protectors and more.'],
+};
 
 const SORTS = [
   ['RECOMMENDED', 'Recommended'],
@@ -114,7 +123,10 @@ export default function ProductListPage() {
 
   return (
     <>
-      <PageTitle title={title} />
+      {BANNERS[productType] && !category && !device && !q ? (
+        <PageBanner photo={BANNERS[productType][0]} position={BANNERS[productType][1]} title={title}
+          subtitle={BANNERS[productType][2]} />
+      ) : <PageTitle title={title} />}
 
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: '250px 1fr' }, alignItems: 'start' }}>
         <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3, display: { xs: 'none', md: 'block' } }}>
