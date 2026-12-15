@@ -21,7 +21,9 @@ async function request(method, path, body) {
   if (user) {
     headers.Authorization = `Bearer ${await user.getIdToken()}`;
   }
-  if (body !== undefined) {
+  const isForm = body instanceof FormData;
+  // for FormData the browser sets "multipart/form-data" with its boundary itself
+  if (body !== undefined && !isForm) {
     headers['Content-Type'] = 'application/json';
   }
 
@@ -30,7 +32,7 @@ async function request(method, path, body) {
     response = await fetch(BASE_URL + path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, { message: 'Cannot reach the server. Is the backend running?' });
@@ -42,6 +44,11 @@ async function request(method, path, body) {
     throw new ApiError(response.status, data);
   }
   return data;
+}
+
+/** Full address of a backend path such as "/api/products/5/image"; other URLs are returned unchanged. */
+export function apiUrl(path) {
+  return path?.startsWith('/') ? BASE_URL + path : path;
 }
 
 /** Builds "?a=1&b=2", skipping empty values. */
@@ -59,4 +66,11 @@ export const api = {
   post: (path, body) => request('POST', path, body ?? {}),
   put: (path, body) => request('PUT', path, body),
   patch: (path, body) => request('PATCH', path, body),
+  delete: (path) => request('DELETE', path),
+  /** Sends one file as multipart form data (field "file"). */
+  upload: (path, file) => {
+    const form = new FormData();
+    form.append('file', file);
+    return request('PUT', path, form);
+  },
 };

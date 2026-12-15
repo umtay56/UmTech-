@@ -7,10 +7,12 @@ import Loading from '../../components/Loading';
 import { api } from '../../api/client';
 import { useNotify } from '../../context/NotificationContext';
 import { formatPrice } from '../../utils/format';
+import PhotoField, { photoProblem } from './PhotoField';
 
 /**
  * Edit price, name, category, compatible devices and shop visibility of a product.
  * SKU and stock are not edited here: stock changes go through "Change stock" so they are logged.
+ * The photo is uploaded (or removed) right away, separately from "Save changes".
  */
 export default function EditProductDialog({ productId, onClose, onSaved }) {
   const notify = useNotify();
@@ -21,6 +23,7 @@ export default function EditProductDialog({ productId, onClose, onSaved }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   useEffect(() => {
     api.get('/api/categories').then(setCategories).catch(() => {});
@@ -44,6 +47,28 @@ export default function EditProductDialog({ productId, onClose, onSaved }) {
   }, [productId]);
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+
+  const changePhoto = async (file) => {
+    const problem = file ? photoProblem(file) : null;
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setPhotoBusy(true);
+    setError(null);
+    try {
+      const saved = file
+        ? await api.upload(`/api/admin/products/${productId}/image`, file)
+        : await api.delete(`/api/admin/products/${productId}/image`);
+      setForm((f) => ({ ...f, imageUrl: saved.imageUrl ?? '' }));
+      notify(file ? 'Photo uploaded.' : 'Photo removed.');
+      onSaved();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
   const priceChanged = original && form && Number(form.price) !== Number(original.price);
 
   const save = async () => {
@@ -97,8 +122,10 @@ export default function EditProductDialog({ productId, onClose, onSaved }) {
             <TextField label="Variant" value={form.variant} onChange={set('variant')} />
             <TextField label="Description" multiline minRows={3} value={form.description} onChange={set('description')}
               sx={{ gridColumn: { md: '1 / -1' } }} {...fe('description')} />
-            <TextField label="Image URL" value={form.imageUrl} onChange={set('imageUrl')}
-              sx={{ gridColumn: { md: '1 / -1' } }} />
+            <Box sx={{ gridColumn: { md: '1 / -1' } }}>
+              <PhotoField previewUrl={form.imageUrl} categoryId={Number(form.categoryId)} name={form.name}
+                color={form.color} busy={photoBusy} onPick={changePhoto} onRemove={() => changePhoto(null)} />
+            </Box>
             <Autocomplete
               multiple
               sx={{ gridColumn: { md: '1 / -1' } }}
@@ -126,7 +153,7 @@ export default function EditProductDialog({ productId, onClose, onSaved }) {
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
         <Button variant="contained" onClick={save}
-          disabled={!form || busy || !form.name.trim() || form.price === '' || Number(form.price) < 0}>
+          disabled={!form || busy || photoBusy || !form.name.trim() || form.price === '' || Number(form.price) < 0}>
           {busy ? 'Saving...' : 'Save changes'}
         </Button>
       </DialogActions>

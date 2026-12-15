@@ -20,15 +20,17 @@ export default function ProductCard({ card }) {
     }}>
       <CardActionArea component={RouterLink} to={to}
         sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}>
-        <ProductImage imageUrl={card.imageUrl} categoryId={card.categoryId} name={card.name} height={150} />
-        <Box sx={{ p: 2, flex: 1, display: 'flex', flexDirection: 'column' }}>
-          <Typography component="h3" sx={{ fontWeight: 600, lineHeight: 1.35, mb: 0.5 }}>
+        <ProductImage imageUrl={card.imageUrl} categoryId={card.categoryId} name={card.name} color={card.color}
+          height={{ xs: 120, sm: 150 }} />
+        <Box sx={{ p: { xs: 1.5, sm: 2 }, flex: 1, display: 'flex', flexDirection: 'column' }}>
+          <Typography component="h3" sx={{ fontWeight: 600, lineHeight: 1.35, mb: 0.5, fontSize: { xs: 14, sm: 16 } }}>
             {card.name}
           </Typography>
           {options && <Typography variant="body2" color="text.secondary">{options}</Typography>}
           <Box sx={{ flex: 1 }} />
-          <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', mt: 1.5, gap: 1 }}>
-            <Typography sx={{ fontWeight: 700, fontSize: 18, color: 'primary.main' }}>
+          <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', mt: 1.5,
+            columnGap: 1, flexWrap: 'wrap' }}>
+            <Typography sx={{ fontWeight: 700, fontSize: { xs: 16, sm: 18 }, color: 'primary.main' }}>
               {card.fromPrice && (
                 <Typography component="span" variant="body2" color="text.secondary" sx={{ mr: 0.5 }}>from</Typography>
               )}

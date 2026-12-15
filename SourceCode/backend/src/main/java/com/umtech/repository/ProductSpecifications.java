@@ -8,6 +8,7 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 
+import java.math.BigDecimal;
 import java.util.Arrays;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -29,6 +30,25 @@ public final class ProductSpecifications {
     /** true = shown in the shop, false = hidden by an admin. */
     public static Specification<Product> hasActive(boolean active) {
         return (root, query, cb) -> cb.equal(root.get("active"), active);
+    }
+
+    public static Specification<Product> inStock() {
+        return (root, query, cb) -> cb.greaterThan(root.get("stockQuantity"), 0);
+    }
+
+    public static Specification<Product> priceAtLeast(BigDecimal min) {
+        return (root, query, cb) -> cb.greaterThanOrEqualTo(root.get("price"), min);
+    }
+
+    public static Specification<Product> priceAtMost(BigDecimal max) {
+        return (root, query, cb) -> cb.lessThanOrEqualTo(root.get("price"), max);
+    }
+
+    /** UmTech's own (compatible) products have SKUs starting with "UT-"; the rest are Samsung codes. */
+    public static Specification<Product> isUmTechPart(boolean umTech) {
+        return (root, query, cb) -> umTech
+                ? cb.like(root.get("sku"), "UT-%")
+                : cb.notLike(root.get("sku"), "UT-%");
     }
 
     public static Specification<Product> inCategory(Long categoryId) {

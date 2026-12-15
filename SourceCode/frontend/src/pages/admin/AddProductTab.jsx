@@ -6,10 +6,11 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import { api } from '../../api/client';
 import { useNotify } from '../../context/NotificationContext';
+import PhotoField, { photoProblem } from './PhotoField';
 
 const EMPTY = {
   sku: '', name: '', categoryId: '', price: '', stockQuantity: '0',
-  color: '', variant: '', description: '', imageUrl: '', devices: [], listing: null, optionName: '',
+  color: '', variant: '', description: '', devices: [], listing: null, optionName: '', photo: null,
 };
 
 /**
@@ -28,6 +29,18 @@ export default function AddProductTab() {
   const [busy, setBusy] = useState(false);
   const [listingSearch, setListingSearch] = useState('');
   const [listings, setListings] = useState([]);
+  const [photoPreview, setPhotoPreview] = useState(null);
+
+  // preview of the chosen photo before it is uploaded
+  useEffect(() => {
+    if (!form.photo) {
+      setPhotoPreview(null);
+      return undefined;
+    }
+    const url = URL.createObjectURL(form.photo);
+    setPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [form.photo]);
 
   useEffect(() => {
     api.get('/api/categories').then(setCategories).catch(() => {});
@@ -66,12 +79,20 @@ export default function AddProductTab() {
         color: form.color.trim() || null,
         variant: form.variant.trim() || null,
         description: form.description.trim() || null,
-        imageUrl: form.imageUrl.trim() || null,
+        imageUrl: null,
         compatibleDeviceIds: form.devices.map((d) => d.id),
         groupId: form.listing?.id ?? null,
         optionName: form.listing ? form.optionName.trim() : null,
       });
-      notify(`${product.name} was added.`);
+      let photoFailed = null;
+      if (form.photo) {
+        // the product exists now; its photo is uploaded as a second step
+        await api.upload(`/api/admin/products/${product.id}/image`, form.photo).catch((e) => {
+          photoFailed = e.message;
+        });
+      }
+      notify(photoFailed ? `${product.name} was added, but the photo was not: ${photoFailed}`
+        : `${product.name} was added.`, photoFailed ? 'warning' : 'success');
       setCreated(product);
       setForm(EMPTY);
     } catch (e) {
@@ -145,8 +166,17 @@ export default function AddProductTab() {
           placeholder="e.g. Service pack" />
         <TextField label="Description (optional)" multiline minRows={3} value={form.description}
           onChange={set('description')} sx={{ gridColumn: { md: '1 / -1' } }} {...fe('description')} />
-        <TextField label="Image URL (optional)" value={form.imageUrl} onChange={set('imageUrl')}
-          sx={{ gridColumn: { md: '1 / -1' } }} />
+        <Box sx={{ gridColumn: { md: '1 / -1' } }}>
+          <PhotoField previewUrl={photoPreview} categoryId={Number(form.categoryId)} name={form.name}
+            color={form.listing ? form.optionName : form.color}
+            hint="Optional. JPEG, PNG or WebP, max 2 MB. Uploaded together with the product."
+            onPick={(file) => {
+              const problem = photoProblem(file);
+              setError(problem);
+              if (!problem) setForm({ ...form, photo: file });
+            }}
+            onRemove={() => setForm({ ...form, photo: null })} />
+        </Box>
         <Autocomplete
           multiple
           sx={{ gridColumn: { md: '1 / -1' } }}

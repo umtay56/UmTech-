@@ -11,10 +11,11 @@ import java.util.List;
  * One card in the shop: a listing with the options that match the current filters.
  * productId is the option the card opens (the cheapest one in stock).
  * fromPrice is true when the options have different prices ("from ₺179").
+ * color is the color of that option (used to tint the drawing when there is no photo).
  */
 public record CatalogCardDto(Long groupId, Long productId, String name, Long categoryId, String categoryName,
                              OptionType optionType, int optionCount, BigDecimal price, boolean fromPrice,
-                             boolean inStock, int stockQuantity, String imageUrl) {
+                             boolean inStock, int stockQuantity, String imageUrl, String color) {
 
     private static final Comparator<CatalogRow> BEST_OPTION =
             Comparator.comparing((CatalogRow r) -> r.stockQuantity() == 0)
@@ -31,8 +32,10 @@ public record CatalogCardDto(Long groupId, Long productId, String name, Long cat
         // e.g. "Clear Case for Galaxy A54" on the Galaxy A54 page.
         String name = best.optionType() == OptionType.DEVICE && rows.size() == 1
                 ? best.productName() : best.groupName();
+        String color = best.optionType() == OptionType.COLOR && best.optionName() != null
+                ? best.optionName() : best.color();
         return new CatalogCardDto(best.groupId(), best.productId(), name, best.categoryId(), best.categoryName(),
                 best.optionType(), rows.size(), min, min.compareTo(max) != 0, inStock, best.stockQuantity(),
-                best.imageUrl());
+                best.imageUrl(), color);
     }
 }

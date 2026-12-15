@@ -4,6 +4,7 @@
 -- Run order: 1) schema.sql  2) seed_data.sql
 -- =====================================================================
 
+DROP TABLE IF EXISTS product_images         CASCADE;
 DROP TABLE IF EXISTS stock_movements        CASCADE;
 DROP TABLE IF EXISTS product_questions      CASCADE;
 DROP TABLE IF EXISTS order_items            CASCADE;
@@ -95,6 +96,19 @@ CREATE TABLE products (
 CREATE INDEX idx_products_category ON products(category_id);
 CREATE INDEX idx_products_active   ON products(active);
 CREATE INDEX idx_products_group    ON products(group_id);
+
+-- ---------------------------------------------------------------------
+-- 4c. product_images
+-- Photos uploaded from the admin panel are stored in the database
+-- (one photo per product). products.image_url then points to
+-- /api/products/{id}/image. Products without a photo show a drawing.
+-- ---------------------------------------------------------------------
+CREATE TABLE product_images (
+    product_id    BIGINT       PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+    content_type  VARCHAR(30)  NOT NULL CHECK (content_type IN ('image/jpeg','image/png','image/webp')),
+    data          BYTEA        NOT NULL,
+    updated_at    TIMESTAMP    NOT NULL DEFAULT NOW()
+);
 
 -- ---------------------------------------------------------------------
 -- 5. product_compatibilities

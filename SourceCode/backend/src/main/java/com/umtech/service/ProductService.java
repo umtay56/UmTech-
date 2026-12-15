@@ -1,6 +1,9 @@
 package com.umtech.service;
 
 import com.umtech.dto.CatalogCardDto;
+import com.umtech.dto.CatalogQuery;
+import com.umtech.dto.CatalogSort;
+import com.umtech.dto.PartOrigin;
 import com.umtech.dto.PageResponse;
 import com.umtech.dto.ProductDetailDto;
 import com.umtech.dto.ProductSummaryDto;
@@ -58,27 +61,37 @@ public class ProductService {
      * so on the Galaxy A54 page the "Clear Case" card opens the A54 case.
      * About 2,600 products in total, so grouping and paging in memory is fast enough.
      */
-    public PageResponse<CatalogCardDto> catalog(Long categoryId, Long deviceId, String text, ProductType productType,
-                                                int page, int size) {
+    public PageResponse<CatalogCardDto> catalog(CatalogQuery q, int page, int size) {
         Specification<Product> spec = isActive();
-        if (categoryId != null) {
-            spec = spec.and(inCategory(categoryId));
+        if (q.categoryId() != null) {
+            spec = spec.and(inCategory(q.categoryId()));
         }
-        if (deviceId != null) {
-            spec = spec.and(fitsDevice(deviceId));
+        if (q.deviceId() != null) {
+            spec = spec.and(fitsDevice(q.deviceId()));
         }
-        if (productType != null) {
-            spec = spec.and(inProductType(productType));
+        if (q.productType() != null) {
+            spec = spec.and(inProductType(q.productType()));
         }
-        if (text != null && !text.isBlank()) {
-            spec = spec.and(matchesText(text));
+        if (q.text() != null && !q.text().isBlank()) {
+            spec = spec.and(matchesText(q.text()));
+        }
+        if (q.inStockOnly()) {
+            spec = spec.and(inStock());
+        }
+        if (q.minPrice() != null) {
+            spec = spec.and(priceAtLeast(q.minPrice()));
+        }
+        if (q.maxPrice() != null) {
+            spec = spec.and(priceAtMost(q.maxPrice()));
+        }
+        if (q.origin() != null) {
+            spec = spec.and(isUmTechPart(q.origin() == PartOrigin.COMPATIBLE));
         }
         List<CatalogCardDto> cards = productRepository.findCatalogRows(spec).stream()
                 .collect(Collectors.groupingBy(CatalogRow::groupId, LinkedHashMap::new, Collectors.toList()))
                 .values().stream()
                 .map(CatalogCardDto::from)
-                .sorted(Comparator.comparing(CatalogCardDto::categoryId)
-                        .thenComparing(CatalogCardDto::name, String.CASE_INSENSITIVE_ORDER))
+                .sorted(cardOrder(q.sort()))
                 .toList();
 
         int pageSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
@@ -87,6 +100,16 @@ public class ProductService {
         int to = Math.min(from + pageSize, cards.size());
         int totalPages = (cards.size() + pageSize - 1) / pageSize;
         return new PageResponse<>(cards.subList(from, to), pageNumber, pageSize, cards.size(), totalPages);
+    }
+
+    private static Comparator<CatalogCardDto> cardOrder(CatalogSort sort) {
+        Comparator<CatalogCardDto> byName = Comparator.comparing(CatalogCardDto::name, String.CASE_INSENSITIVE_ORDER);
+        return switch (sort == null ? CatalogSort.RECOMMENDED : sort) {
+            case PRICE_ASC -> Comparator.comparing(CatalogCardDto::price).thenComparing(byName);
+            case PRICE_DESC -> Comparator.comparing(CatalogCardDto::price).reversed().thenComparing(byName);
+            case NAME -> byName;
+            case RECOMMENDED -> Comparator.comparing(CatalogCardDto::categoryId).thenComparing(byName);
+        };
     }
 
     /** Product page, with the other options of the same listing (colors or devices). */

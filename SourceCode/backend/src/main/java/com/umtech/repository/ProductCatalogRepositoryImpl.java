@@ -28,7 +28,7 @@ class ProductCatalogRepositoryImpl implements ProductCatalogRepository {
                 product.get("id"), product.get("name"), product.get("optionName"),
                 group.get("id"), group.get("name"), group.get("optionType"),
                 category.get("id"), category.get("name"),
-                product.get("price"), product.get("stockQuantity"), product.get("imageUrl")));
+                product.get("price"), product.get("stockQuantity"), product.get("imageUrl"), product.get("color")));
         Predicate predicate = spec.toPredicate(product, query, cb);
         if (predicate != null) {
             query.where(predicate);

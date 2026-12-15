@@ -13,6 +13,8 @@ import StockChip from '../components/StockChip';
 import Loading from '../components/Loading';
 import PageTitle from '../components/PageTitle';
 import QuestionsSection from '../components/QuestionsSection';
+import RecentlyViewed from '../components/RecentlyViewed';
+import { addRecent } from '../utils/recent';
 import { api } from '../api/client';
 import { formatPrice } from '../utils/format';
 import { compareSeries, getMyDevice, setMyDevice } from '../utils/devices';
@@ -53,6 +55,11 @@ export default function ProductDetailPage() {
     if (match) navigate(`/products/${match.productId}`, { replace: true });
   }, [picking, product, navigate]);
 
+  // remember the product for "Recently viewed" (not while the model is still being chosen)
+  useEffect(() => {
+    if (product && !picking) addRecent(product);
+  }, [product, picking]);
+
   const minPrice = useMemo(
     () => (product?.options.length ? Math.min(...product.options.map((o) => o.price)) : null),
     [product],
@@ -87,6 +94,7 @@ export default function ProductDetailPage() {
       <Paper variant="outlined" sx={{ overflow: 'hidden', mb: 4, borderRadius: 3 }}>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '5fr 7fr' } }}>
           <ProductImage imageUrl={product.imageUrl} categoryId={product.category.id} name={product.name}
+            color={product.optionType === 'COLOR' ? product.optionName : product.color}
             height={360} />
           <Box sx={{ p: { xs: 2.5, md: 4 } }}>
             <PageTitle title={product.groupName}
@@ -176,6 +184,9 @@ export default function ProductDetailPage() {
       </Paper>
 
       {!picking && <QuestionsSection productId={product.id} />}
+      <Box sx={{ mt: 5 }}>
+        <RecentlyViewed key={product.id} excludeGroupId={product.groupId} />
+      </Box>
     </>
   );
 }

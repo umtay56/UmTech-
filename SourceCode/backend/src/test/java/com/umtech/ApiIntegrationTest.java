@@ -14,7 +14,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
@@ -374,6 +376,70 @@ class ApiIntegrationTest {
         mvc.perform(get("/api/products/" + existing.getId()))
                 .andExpect(jsonPath("$.options", hasSize(before + 1)))
                 .andExpect(jsonPath("$.options[*].optionName", hasItem("Lime")));
+    }
+
+    @Test
+    void catalogFiltersByPriceStockAndOriginAndSorts() throws Exception {
+        String cheapFirst = mvc.perform(get("/api/catalog").param("productType", "ACCESSORY")
+                        .param("sort", "PRICE_ASC").param("size", "100"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        List<Double> prices = JsonPath.read(cheapFirst, "$.content[*].price");
+        assertThat(prices).isSortedAccordingTo(Double::compare);
+
+        mvc.perform(get("/api/catalog").param("minPrice", "1000").param("maxPrice", "2000").param("size", "100"))
+                .andExpect(jsonPath("$.content[*].price", everyItem(both(greaterThanOrEqualTo(1000.0))
+                        .and(lessThanOrEqualTo(2000.0)))));
+
+        mvc.perform(get("/api/catalog").param("inStock", "true").param("size", "100"))
+                .andExpect(jsonPath("$.content[*].inStock", everyItem(is(true))));
+
+        // "Original" shows only Samsung codes, "Compatible" only UmTech (UT-) codes
+        for (String origin : List.of("ORIGINAL", "COMPATIBLE")) {
+            String body = mvc.perform(get("/api/catalog").param("productType", "SPARE_PART")
+                            .param("origin", origin).param("size", "50"))
+                    .andReturn().getResponse().getContentAsString();
+            List<Integer> ids = JsonPath.read(body, "$.content[*].productId");
+            assertThat(ids).isNotEmpty();
+            ids.forEach(id -> assertThat(productRepository.findById(id.longValue()).orElseThrow().getSku()
+                    .startsWith("UT-")).isEqualTo(origin.equals("COMPATIBLE")));
+        }
+    }
+
+    // ------------------------------------------------------------------ product photos
+
+    /** Smallest valid PNG header; the server only checks the first bytes. */
+    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0};
+
+    @Test
+    void adminUploadsAndRemovesAProductPhoto() throws Exception {
+        Product product = productBySku("UT-CLR-063");
+        String url = "/api/admin/products/" + product.getId() + "/image";
+        MockMultipartFile photo = new MockMultipartFile("file", "case.png", "image/png", PNG);
+
+        // customers cannot upload, and a text file renamed to .png is refused
+        mvc.perform(multipart(HttpMethod.PUT, url).file(photo).with(as(customer)))
+                .andExpect(status().isForbidden());
+        mvc.perform(multipart(HttpMethod.PUT, url).with(as(admin))
+                        .file(new MockMultipartFile("file", "fake.png", "image/png", "hello".getBytes())))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(multipart(HttpMethod.PUT, url).file(photo).with(as(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageUrl", startsWith("/api/products/" + product.getId() + "/image?v=")));
+        entityManager.flush();
+
+        // everyone can see the photo
+        mvc.perform(get("/api/products/" + product.getId() + "/image"))
+                .andExpect(status().isOk())
+                .andExpect(result -> assertThat(result.getResponse().getContentType()).isEqualTo("image/png"))
+                .andExpect(result -> assertThat(result.getResponse().getContentAsByteArray()).isEqualTo(PNG));
+
+        mvc.perform(delete(url).with(as(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageUrl").doesNotExist());
+        entityManager.flush();
+        mvc.perform(get("/api/products/" + product.getId() + "/image")).andExpect(status().isNotFound());
     }
 
     // ------------------------------------------------------------------ helpers
