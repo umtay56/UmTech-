@@ -33,10 +33,14 @@ public class ProductService {
         return search(isActive(), categoryId, deviceId, text, null, page, size);
     }
 
-    /** Admin list: also shows inactive products; maxStock finds low-stock items. */
+    /**
+     * Admin list: shows hidden products too. maxStock finds low-stock items;
+     * active filters by visibility (null = both).
+     */
     public PageResponse<ProductSummaryDto> searchForAdmin(Long categoryId, String text, Integer maxStock,
-                                                          int page, int size) {
-        return search(all(), categoryId, null, text, maxStock, page, size);
+                                                          Boolean active, int page, int size) {
+        Specification<Product> base = active == null ? all() : hasActive(active);
+        return search(base, categoryId, null, text, maxStock, page, size);
     }
 
     public ProductDetailDto findById(Long id) {

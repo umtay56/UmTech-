@@ -42,7 +42,7 @@ export default function AdminPage() {
           aria-label="Admin sections"
         >
           <Tab value="add-product" label="Add product" icon={<AddBoxOutlinedIcon />} iconPosition="start" />
-          <Tab value="stock" label="Stock" icon={<Inventory2OutlinedIcon />} iconPosition="start" />
+          <Tab value="stock" label="Products & stock" icon={<Inventory2OutlinedIcon />} iconPosition="start" />
           <Tab
             value="messages"
             iconPosition="start"

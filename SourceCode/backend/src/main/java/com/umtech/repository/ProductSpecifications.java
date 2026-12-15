@@ -17,7 +17,12 @@ public final class ProductSpecifications {
     }
 
     public static Specification<Product> isActive() {
-        return (root, query, cb) -> cb.isTrue(root.get("active"));
+        return hasActive(true);
+    }
+
+    /** true = shown in the shop, false = hidden by an admin. */
+    public static Specification<Product> hasActive(boolean active) {
+        return (root, query, cb) -> cb.equal(root.get("active"), active);
     }
 
     public static Specification<Product> inCategory(Long categoryId) {

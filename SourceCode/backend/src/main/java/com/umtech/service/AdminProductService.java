@@ -78,6 +78,18 @@ public class AdminProductService {
         return ProductDetailDto.from(product);
     }
 
+    /**
+     * Hides a product from the shop or shows it again.
+     * Products are never deleted, because past orders still point to them.
+     */
+    @Transactional
+    public ProductSummaryDto setActive(Long productId, boolean active) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
+        product.setActive(active);
+        return ProductSummaryDto.from(product);
+    }
+
     /** Admin "Stock" tab. ORDER movements are created only by checkout. */
     @Transactional
     public StockMovementDto changeStock(AuthenticatedUser admin, Long productId, StockUpdateRequest request) {

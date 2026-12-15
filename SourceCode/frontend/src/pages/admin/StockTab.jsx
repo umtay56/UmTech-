@@ -6,25 +6,35 @@ import {
 } from '@mui/material';
 import HistoryIcon from '@mui/icons-material/History';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import Loading from '../../components/Loading';
+import EditProductDialog from './EditProductDialog';
 import { api, query } from '../../api/client';
 import { useNotify } from '../../context/NotificationContext';
 import { formatDateTime, formatPrice } from '../../utils/format';
 
 const LOW_STOCK = 5;
 
-/** Admin tab "Stock": find products and change their stock. Every change is saved in the stock history. */
+/**
+ * Admin tab "Products & stock": find products, edit price and details, hide/show them in the shop
+ * and change their stock. Every stock change is saved in the stock history.
+ */
 export default function StockTab() {
+  const notify = useNotify();
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  const [visibility, setVisibility] = useState(''); // '' = all, 'true' = in shop, 'false' = hidden
   const [lowOnly, setLowOnly] = useState(false);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
-  const [editing, setEditing] = useState(null);
+  const [stockEditing, setStockEditing] = useState(null);
+  const [productEditing, setProductEditing] = useState(null);
   const [history, setHistory] = useState(null);
 
   useEffect(() => {
@@ -43,12 +53,26 @@ export default function StockTab() {
   const load = useCallback(() => {
     setError(null);
     api
-      .get(`/api/admin/products${query({ q, categoryId, maxStock: lowOnly ? LOW_STOCK : '', page, size })}`)
+      .get(`/api/admin/products${query({
+        q, categoryId, active: visibility, maxStock: lowOnly ? LOW_STOCK : '', page, size,
+      })}`)
       .then(setResult)
       .catch((e) => setError(e.message));
-  }, [q, categoryId, lowOnly, page, size]);
+  }, [q, categoryId, visibility, lowOnly, page, size]);
 
   useEffect(load, [load]);
+
+  /** One-click hide / show. Products are never deleted because past orders still point to them. */
+  const toggleActive = async (product) => {
+    try {
+      await api.patch(`/api/admin/products/${product.id}/active`, { active: !product.active });
+      notify(product.active ? `${product.name} is hidden from the shop.` : `${product.name} is back in the shop.`,
+        product.active ? 'info' : 'success');
+      load();
+    } catch (e) {
+      notify(e.message, 'error');
+    }
+  };
 
   return (
     <Paper variant="outlined">
@@ -59,6 +83,12 @@ export default function StockTab() {
           onChange={(e) => { setCategoryId(e.target.value); setPage(0); }}>
           <MenuItem value="">All categories</MenuItem>
           {categories.map((c) => <MenuItem key={c.id} value={String(c.id)}>{c.name}</MenuItem>)}
+        </TextField>
+        <TextField select size="small" label="Visibility" value={visibility} sx={{ minWidth: 150 }}
+          onChange={(e) => { setVisibility(e.target.value); setPage(0); }}>
+          <MenuItem value="">All</MenuItem>
+          <MenuItem value="true">In shop</MenuItem>
+          <MenuItem value="false">Hidden</MenuItem>
         </TextField>
         <FormControlLabel
           control={<Switch checked={lowOnly} onChange={(e) => { setLowOnly(e.target.checked); setPage(0); }} />}
@@ -83,11 +113,11 @@ export default function StockTab() {
               </TableHead>
               <TableBody>
                 {result.content.map((p) => (
-                  <TableRow key={p.id} hover>
+                  <TableRow key={p.id} hover sx={{ opacity: p.active ? 1 : 0.6 }}>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{p.sku}</TableCell>
                     <TableCell>
                       {p.name}
-                      {!p.active && <Chip label="Hidden" size="small" sx={{ ml: 1 }} />}
+                      {!p.active && <Chip label="Hidden" size="small" icon={<VisibilityOffOutlinedIcon />} sx={{ ml: 1 }} />}
                     </TableCell>
                     <TableCell>{p.categoryName}</TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{formatPrice(p.price)}</TableCell>
@@ -96,9 +126,20 @@ export default function StockTab() {
                         color={p.stockQuantity === 0 ? 'error' : p.stockQuantity <= LOW_STOCK ? 'warning' : 'default'} />
                     </TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                      <Button size="small" startIcon={<EditOutlinedIcon />} onClick={() => setEditing(p)}>
-                        Change stock
+                      <Button size="small" startIcon={<EditOutlinedIcon />} onClick={() => setProductEditing(p)}
+                        aria-label={`Edit ${p.name}`}>
+                        Edit
                       </Button>
+                      <Button size="small" startIcon={<Inventory2OutlinedIcon />} onClick={() => setStockEditing(p)}
+                        aria-label={`Change stock of ${p.name}`}>
+                        Stock
+                      </Button>
+                      <Tooltip title={p.active ? 'Hide from shop' : 'Show in shop'}>
+                        <IconButton size="small" onClick={() => toggleActive(p)}
+                          aria-label={p.active ? `Hide ${p.name} from shop` : `Show ${p.name} in shop`}>
+                          {p.active ? <VisibilityOutlinedIcon fontSize="small" /> : <VisibilityOffOutlinedIcon fontSize="small" />}
+                        </IconButton>
+                      </Tooltip>
                       <Tooltip title="Stock history">
                         <IconButton size="small" onClick={() => setHistory(p)} aria-label={`Stock history of ${p.name}`}>
                           <HistoryIcon fontSize="small" />
@@ -129,7 +170,10 @@ export default function StockTab() {
         </>
       )}
 
-      {editing && <StockDialog product={editing} onClose={() => setEditing(null)} onSaved={load} />}
+      {stockEditing && <StockDialog product={stockEditing} onClose={() => setStockEditing(null)} onSaved={load} />}
+      {productEditing && (
+        <EditProductDialog productId={productEditing.id} onClose={() => setProductEditing(null)} onSaved={load} />
+      )}
       {history && <HistoryDialog product={history} onClose={() => setHistory(null)} />}
     </Paper>
   );

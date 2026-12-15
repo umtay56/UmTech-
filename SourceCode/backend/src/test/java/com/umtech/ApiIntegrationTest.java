@@ -256,6 +256,38 @@ class ApiIntegrationTest {
         mvc.perform(get("/api/admin/products/" + product.getId()).with(as(admin))).andExpect(status().isOk());
     }
 
+    @Test
+    void adminHidesAndShowsProductWithOneClick() throws Exception {
+        Product product = productWithStockAtLeast(0);
+        String url = "/api/admin/products/" + product.getId() + "/active";
+
+        mvc.perform(patch(url).with(as(admin)).contentType(MediaType.APPLICATION_JSON).content("{\"active\": false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(false));
+        mvc.perform(get("/api/products/" + product.getId())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/admin/products").param("active", "false").param("size", "100").with(as(admin)))
+                .andExpect(jsonPath("$.content[*].id", hasItem(product.getId().intValue())));
+
+        mvc.perform(patch(url).with(as(admin)).contentType(MediaType.APPLICATION_JSON).content("{\"active\": true}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/products/" + product.getId())).andExpect(status().isOk());
+
+        mvc.perform(patch(url).with(as(customer)).contentType(MediaType.APPLICATION_JSON).content("{\"active\": false}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void hiddenProductCannotBeOrderedEvenIfStillInCart() throws Exception {
+        Product product = productWithStockAtLeast(1);
+        mvc.perform(patch("/api/admin/products/" + product.getId() + "/active").with(as(admin))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"active\": false}"));
+
+        mvc.perform(post("/api/orders").with(as(customer)).contentType(MediaType.APPLICATION_JSON)
+                        .content(orderJson(product.getId(), 1)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("no longer sold")));
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private User saveUser(String uid, String email, String name, Role role) {

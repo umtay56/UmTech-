@@ -26,14 +26,21 @@ public class AdminProductController {
         this.productService = productService;
     }
 
-    /** GET /api/admin/products?q=A54&maxStock=5 (includes inactive products) */
+    /** GET /api/admin/products?q=A54&maxStock=5&active=false (includes hidden products unless filtered) */
     @GetMapping
     public PageResponse<ProductSummaryDto> list(@RequestParam(required = false) Long categoryId,
                                                 @RequestParam(required = false) String q,
                                                 @RequestParam(required = false) Integer maxStock,
+                                                @RequestParam(required = false) Boolean active,
                                                 @RequestParam(defaultValue = "0") int page,
                                                 @RequestParam(defaultValue = "20") int size) {
-        return productService.searchForAdmin(categoryId, q, maxStock, page, size);
+        return productService.searchForAdmin(categoryId, q, maxStock, active, page, size);
+    }
+
+    /** Hide from the shop (active=false) or show again (active=true). */
+    @PatchMapping("/{id}/active")
+    public ProductSummaryDto setActive(@PathVariable Long id, @Valid @RequestBody ProductActiveRequest request) {
+        return adminProductService.setActive(id, request.active());
     }
 
     @GetMapping("/{id}")
