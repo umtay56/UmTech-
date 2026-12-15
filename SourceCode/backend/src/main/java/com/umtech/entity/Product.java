@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
-/** One row per Samsung stock code (SKU). */
+/** One row per stock code (SKU). Price and stock live here; the listing it is shown in is its group. */
 @Entity
 @Table(name = "products")
 public class Product {
@@ -29,6 +29,15 @@ public class Product {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
+
+    /** The listing this product is shown in; every product has one. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "group_id")
+    private ProductGroup group;
+
+    /** What makes this product different inside its listing, e.g. "Black" or "Galaxy A54". */
+    @Column(name = "option_name", length = 120)
+    private String optionName;
 
     @Column(length = 40)
     private String color;
@@ -68,6 +77,10 @@ public class Product {
     public void setDescription(String description) { this.description = description; }
     public Category getCategory() { return category; }
     public void setCategory(Category category) { this.category = category; }
+    public ProductGroup getGroup() { return group; }
+    public void setGroup(ProductGroup group) { this.group = group; }
+    public String getOptionName() { return optionName; }
+    public void setOptionName(String optionName) { this.optionName = optionName; }
     public String getColor() { return color; }
     public void setColor(String color) { this.color = color; }
     public String getVariant() { return variant; }

@@ -288,7 +288,100 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.message").value(containsString("no longer sold")));
     }
 
+    // ------------------------------------------------------------------ listings (product groups)
+
+    private static final long GALAXY_A54 = 63;
+
+    @Test
+    void catalogShowsOneCardPerListing() throws Exception {
+        // three case listings, each made for every device
+        mvc.perform(get("/api/catalog").param("categoryId", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.content[?(@.name == 'Clear Case')].optionCount", contains(207)))
+                .andExpect(jsonPath("$.content[?(@.name == 'Clear Case')].fromPrice", contains(true)));
+
+        // on one device's page the same card opens that device's case
+        mvc.perform(get("/api/catalog").param("categoryId", "10").param("deviceId", String.valueOf(GALAXY_A54)))
+                .andExpect(jsonPath("$.content[*].name", hasItem("Clear Case for Galaxy A54")))
+                .andExpect(jsonPath("$.content[*].optionCount", everyItem(is(1))));
+
+        // the colors of one back cover are one card
+        mvc.perform(get("/api/catalog").param("deviceId", String.valueOf(GALAXY_A54)).param("categoryId", "3"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Galaxy A54 Back Cover"))
+                .andExpect(jsonPath("$.content[0].optionCount").value(greaterThan(1)));
+
+        // spare parts only: screen, battery, back cover and frame for the A54
+        mvc.perform(get("/api/catalog").param("deviceId", String.valueOf(GALAXY_A54))
+                        .param("productType", "SPARE_PART"))
+                .andExpect(jsonPath("$.content[*].categoryName",
+                        containsInAnyOrder("Screens", "Batteries", "Back Covers", "Frames")));
+    }
+
+    @Test
+    void searchMatchesEveryWordInAnyOrder() throws Exception {
+        mvc.perform(get("/api/catalog").param("q", "battery a54"))
+                .andExpect(jsonPath("$.content[*].name", hasItem("Galaxy A54 Battery")));
+        mvc.perform(get("/api/catalog").param("q", "A54 BATTERY"))
+                .andExpect(jsonPath("$.content[*].name", hasItem("Galaxy A54 Battery")));
+    }
+
+    @Test
+    void productPageListsTheOtherOptionsOfItsListing() throws Exception {
+        Product a54Case = productBySku("UT-CLR-063");
+        mvc.perform(get("/api/products/" + a54Case.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.groupName").value("Clear Case"))
+                .andExpect(jsonPath("$.optionType").value("DEVICE"))
+                .andExpect(jsonPath("$.optionName").value("Galaxy A54"))
+                .andExpect(jsonPath("$.options", hasSize(207)));
+
+        // a hidden option is no longer offered
+        mvc.perform(patch("/api/admin/products/" + productBySku("UT-CLR-064").getId() + "/active").with(as(admin))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"active\": false}"));
+        mvc.perform(get("/api/products/" + a54Case.getId()))
+                .andExpect(jsonPath("$.options", hasSize(206)));
+    }
+
+    @Test
+    void adminAddsANewOptionToAnExistingListing() throws Exception {
+        String listings = mvc.perform(get("/api/admin/products/listings").param("q", "Galaxy A54 Back Cover")
+                        .with(as(admin)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Integer groupId = JsonPath.read(listings, "$[0].id");
+        Product existing = productBySku("GH82-30702A");
+        int before = JsonPath.<List<Object>>read(mvc.perform(get("/api/products/" + existing.getId()))
+                .andReturn().getResponse().getContentAsString(), "$.options").size();
+
+        String newProduct = """
+                {"sku": "TEST-A54-LIME", "name": "Galaxy A54 Back Cover - Lime", "categoryId": 3,
+                 "price": 799.90, "stockQuantity": 3, "compatibleDeviceIds": [63],
+                 "groupId": %d, "optionName": %s}
+                """;
+        // the option name is required when joining a listing
+        mvc.perform(post("/api/admin/products").with(as(admin)).contentType(MediaType.APPLICATION_JSON)
+                        .content(newProduct.formatted(groupId, "null")))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/api/admin/products").with(as(admin)).contentType(MediaType.APPLICATION_JSON)
+                        .content(newProduct.formatted(groupId, "\"Lime\"")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.groupId").value(groupId))
+                .andExpect(jsonPath("$.optionName").value("Lime"));
+
+        mvc.perform(get("/api/products/" + existing.getId()))
+                .andExpect(jsonPath("$.options", hasSize(before + 1)))
+                .andExpect(jsonPath("$.options[*].optionName", hasItem("Lime")));
+    }
+
     // ------------------------------------------------------------------ helpers
+
+    private Product productBySku(String sku) {
+        return entityManager.createQuery("select p from Product p where p.sku = :sku", Product.class)
+                .setParameter("sku", sku).getSingleResult();
+    }
 
     private User saveUser(String uid, String email, String name, Role role) {
         User user = new User();

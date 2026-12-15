@@ -10,6 +10,7 @@ DROP TABLE IF EXISTS order_items            CASCADE;
 DROP TABLE IF EXISTS orders                 CASCADE;
 DROP TABLE IF EXISTS product_compatibilities CASCADE;
 DROP TABLE IF EXISTS products               CASCADE;
+DROP TABLE IF EXISTS product_groups         CASCADE;
 DROP TABLE IF EXISTS devices                CASCADE;
 DROP TABLE IF EXISTS categories             CASCADE;
 DROP TABLE IF EXISTS users                  CASCADE;
@@ -56,7 +57,24 @@ CREATE TABLE devices (
 CREATE INDEX idx_devices_series ON devices(series);
 
 -- ---------------------------------------------------------------------
--- 4. products (one row per Samsung stock code / SKU)
+-- 4a. product_groups (one listing in the shop)
+-- A listing shows several products as options, like shoe sizes:
+--   option_type COLOR  : "Galaxy A54 Back Cover" in Black / White / Green
+--   option_type DEVICE : "Clear Case" for Galaxy A54 / A55 / S25 ...
+--   option_type NONE   : a listing with a single product
+-- ---------------------------------------------------------------------
+CREATE TABLE product_groups (
+    id           BIGSERIAL PRIMARY KEY,
+    name         VARCHAR(200) NOT NULL,
+    category_id  BIGINT       NOT NULL REFERENCES categories(id),
+    option_type  VARCHAR(10)  NOT NULL DEFAULT 'NONE'
+                 CHECK (option_type IN ('NONE', 'COLOR', 'DEVICE'))
+);
+CREATE INDEX idx_product_groups_category ON product_groups(category_id);
+
+-- ---------------------------------------------------------------------
+-- 4b. products (one row per stock code / SKU; price and stock live here)
+-- group_id is filled for every product by the seed data and the admin panel.
 -- ---------------------------------------------------------------------
 CREATE TABLE products (
     id              BIGSERIAL PRIMARY KEY,
@@ -64,6 +82,8 @@ CREATE TABLE products (
     name            VARCHAR(200) NOT NULL,
     description     VARCHAR(1000),
     category_id     BIGINT       NOT NULL REFERENCES categories(id),
+    group_id        BIGINT       REFERENCES product_groups(id),
+    option_name     VARCHAR(120),
     color           VARCHAR(40),
     variant         VARCHAR(80),
     price           NUMERIC(12,2) NOT NULL CHECK (price >= 0),
@@ -74,6 +94,7 @@ CREATE TABLE products (
 );
 CREATE INDEX idx_products_category ON products(category_id);
 CREATE INDEX idx_products_active   ON products(active);
+CREATE INDEX idx_products_group    ON products(group_id);
 
 -- ---------------------------------------------------------------------
 -- 5. product_compatibilities

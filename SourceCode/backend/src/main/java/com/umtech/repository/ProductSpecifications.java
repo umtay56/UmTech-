@@ -2,7 +2,13 @@ package com.umtech.repository;
 
 import com.umtech.entity.Device;
 import com.umtech.entity.Product;
+import com.umtech.entity.ProductType;
 import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
+
+import java.util.Arrays;
 import org.springframework.data.jpa.domain.Specification;
 
 /** Small reusable filters, combined in ProductService for the catalog search. */
@@ -36,12 +42,29 @@ public final class ProductSpecifications {
         };
     }
 
-    /** Matches the text in the product name or SKU, ignoring case. */
+    public static Specification<Product> inProductType(ProductType type) {
+        return (root, query, cb) -> cb.equal(root.get("category").get("productType"), type);
+    }
+
+    /**
+     * Every word must appear in the product name, the SKU or the name of a device it fits,
+     * ignoring case. So "battery a54" and "A54 battery" find the same products.
+     */
     public static Specification<Product> matchesText(String text) {
-        String pattern = "%" + text.trim().toLowerCase() + "%";
-        return (root, query, cb) -> cb.or(
-                cb.like(cb.lower(root.get("name")), pattern),
-                cb.like(cb.lower(root.get("sku")), pattern));
+        String[] words = Arrays.stream(text.trim().toLowerCase().split("\\s+"))
+                .filter(w -> !w.isEmpty())
+                .toArray(String[]::new);
+        return (root, query, cb) -> cb.and(Arrays.stream(words).map(word -> {
+            String pattern = "%" + word + "%";
+            Subquery<Long> device = query.subquery(Long.class);
+            Root<Product> correlated = device.correlate(root);
+            Join<Product, Device> devices = correlated.join("compatibleDevices");
+            device.select(devices.get("id")).where(cb.like(cb.lower(devices.get("modelName")), pattern));
+            return cb.or(
+                    cb.like(cb.lower(root.get("name")), pattern),
+                    cb.like(cb.lower(root.get("sku")), pattern),
+                    cb.exists(device));
+        }).toArray(Predicate[]::new));
     }
 
     /** For the admin stock tab: products at or below the given stock level. */

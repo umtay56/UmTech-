@@ -16,15 +16,15 @@ import logo from '../assets/umtech-logo.png';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useNotify } from '../context/NotificationContext';
-import { api } from '../api/client';
+import MainNav from './MainNav';
 import { NAVY } from '../theme';
 
-/** Page frame: header with search, cart and account menu, category bar, footer. */
+/** Page frame: header with search, cart and account menu, main menu, footer. */
 export default function Layout() {
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Header />
-      <CategoryBar />
+      <MainNav />
       <Box component="main" sx={{ flex: 1, py: { xs: 2, md: 4 } }}>
         <Container maxWidth="lg">
           <Outlet />
@@ -172,57 +172,6 @@ function AccountMenu() {
         </MenuItem>
       </Menu>
     </>
-  );
-}
-
-function CategoryBar() {
-  const [categories, setCategories] = useState([]);
-  const [params] = useSearchParams();
-  const location = useLocation();
-  const onProducts = location.pathname === '/products';
-  const activeId = onProducts ? params.get('categoryId') : null;
-  const showingAll = onProducts && !activeId && !params.get('deviceId') && !params.get('q');
-
-  useEffect(() => {
-    api.get('/api/categories').then(setCategories).catch(() => setCategories([]));
-  }, []);
-
-  return (
-    <Box component="nav" aria-label="Categories" sx={{ bgcolor: NAVY }}>
-      <Container maxWidth="lg">
-        <Stack direction="row" spacing={0.5} sx={{ overflowX: 'auto', py: 0.5, scrollbarWidth: 'none' }}>
-          <CategoryLink to="/products" active={showingAll} label="All products" />
-          {categories.map((c) => (
-            <CategoryLink
-              key={c.id}
-              to={`/products?categoryId=${c.id}`}
-              active={activeId === String(c.id)}
-              label={c.name}
-            />
-          ))}
-        </Stack>
-      </Container>
-    </Box>
-  );
-}
-
-function CategoryLink({ to, label, active }) {
-  return (
-    <Button
-      component={RouterLink}
-      to={to}
-      size="small"
-      sx={{
-        color: 'white',
-        whiteSpace: 'nowrap',
-        flexShrink: 0,
-        opacity: active ? 1 : 0.8,
-        bgcolor: active ? 'rgba(255,255,255,0.15)' : 'transparent',
-        '&:hover': { bgcolor: 'rgba(255,255,255,0.1)', opacity: 1 },
-      }}
-    >
-      {label}
-    </Button>
   );
 }
 

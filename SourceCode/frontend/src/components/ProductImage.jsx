@@ -15,7 +15,7 @@ import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import ElectricalServicesIcon from '@mui/icons-material/ElectricalServices';
 
 // Most parts have no photo yet, so each category gets its own icon instead.
-const CATEGORY_ICONS = {
+export const CATEGORY_ICONS = {
   1: SmartphoneIcon,
   2: BatteryChargingFullIcon,
   3: FlipToBackIcon,

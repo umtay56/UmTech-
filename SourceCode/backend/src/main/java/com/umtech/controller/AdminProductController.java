@@ -43,6 +43,12 @@ public class AdminProductController {
         return adminProductService.setActive(id, request.active());
     }
 
+    /** GET /api/admin/products/listings?q=A54 back: listings a new product can join as an option. */
+    @GetMapping("/listings")
+    public List<ProductGroupDto> listings(@RequestParam(required = false) String q) {
+        return adminProductService.searchListings(q);
+    }
+
     @GetMapping("/{id}")
     public ProductDetailDto get(@PathVariable Long id) {
         return productService.findByIdForAdmin(id);

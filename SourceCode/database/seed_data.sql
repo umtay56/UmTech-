@@ -2536,7 +2536,9 @@ SELECT setval(pg_get_serial_sequence('products','id'), (SELECT MAX(id) FROM prod
 -- 2. Give every device all four spare parts: screen, battery, back cover, frame.
 --    Missing parts get UT-xxx SKUs and are priced from the Excel data itself.
 -- 3. Accessories: more chargers and cables, charging kits (bundles),
---    model-specific cases and screen protectors.
+--    cases and screen protectors for every device.
+-- 4. Listings: products that differ only by color or by device are shown
+--    as one listing with options (product_groups).
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -2793,7 +2795,8 @@ INSERT INTO products (sku, name, description, category_id, color, variant, price
  'Contains: 25W USB-C Fast Charger, 45W Dual USB-C Car Charger and two USB-C Cables 1m. Separately ₺1,146.00, in the kit ₺949.00 (you save ₺197.00).', 13, 'Black', NULL, 949.00, 14);
 
 -- ---------------------------------------------------------------------
--- 3b. Cases and screen protectors made for popular current models
+-- 3b. Cases and screen protectors for EVERY device, one listing per type:
+--     the customer opens "Clear Case" and picks the model (like a shoe size)
 -- ---------------------------------------------------------------------
 CREATE TEMP TABLE fit_accessory (
     code        TEXT PRIMARY KEY,
@@ -2804,13 +2807,16 @@ CREATE TEMP TABLE fit_accessory (
     base_price  NUMERIC NOT NULL
 ) ON COMMIT DROP;
 INSERT INTO fit_accessory VALUES
-('CLR', 10, 'Clear Case',          'Transparent shock-absorbing case with raised edges around the camera and screen.', NULL,    179),
-('SIL', 10, 'Silicone Case',       'Soft-touch silicone case with a microfiber lining inside.',                        'Navy',  229),
-('ARM', 10, 'Rugged Armor Case',   'Two-layer case that protects against drops from up to 2 meters.',                  'Black', 299),
-('WLT', 10, 'Wallet Flip Case',    'Faux-leather flip cover with two card slots; folds into a stand for videos.',      'Black', 269),
-('TGL', 11, 'Tempered Glass Screen Protector', '9H tempered glass with an installation frame for bubble-free fitting.', NULL, 99),
-('PRV', 11, 'Privacy Screen Protector',        '9H tempered glass that hides the screen from people at your side.',    NULL, 159),
-('CAM', 11, 'Camera Lens Protector',           'Tempered glass rings that protect each rear camera lens.',            NULL, 89);
+('TGL', 11, 'Tempered Glass Screen Protector',
+ '9H tempered glass: hard, clear and scratch-proof. Comes with an installation frame for bubble-free fitting.', NULL, 149),
+('HYD', 11, 'Hydrogel Screen Film',
+ 'Thin, flexible film that also covers curved edges and heals small scratches by itself. The budget choice.', NULL, 79),
+('CLR', 10, 'Clear Case',
+ 'Transparent shock-absorbing case with raised edges around the camera and screen.', NULL, 179),
+('SIL', 10, 'Silicone Case',
+ 'Soft-touch silicone case with a microfiber lining inside.', 'Navy', 229),
+('ARM', 10, 'Rugged Armor Case',
+ 'Two-layer case that protects against drops from up to 2 meters.', 'Black', 299);
 
 INSERT INTO products (sku, name, description, category_id, color, variant, price, stock_quantity)
 SELECT 'UT-' || a.code || '-' || lpad(d.id::TEXT, 3, '0'),
@@ -2820,22 +2826,65 @@ SELECT 'UT-' || a.code || '-' || lpad(d.id::TEXT, 3, '0'),
        a.color,
        NULL,
        a.base_price
-           + CASE WHEN d.series = 'S Series' THEN 30 ELSE 0 END
-           + CASE WHEN d.model_name ~ '(Plus|Ultra)$' THEN 20 ELSE 0 END,
-       5 + (d.id * 13 + length(a.code) * 7 + ascii(a.code)) % 36
+           + CASE d.series WHEN 'S Series' THEN 30 WHEN 'Note Series' THEN 30
+                           WHEN 'Z Series' THEN 50 WHEN 'Tab Series' THEN 70 ELSE 0 END
+           + CASE WHEN d.model_name ~ '(Plus|Ultra|\+)$' THEN 20 ELSE 0 END,
+       (d.id * 13 + ascii(a.code) * 7) % 41
 FROM devices d
-CROSS JOIN fit_accessory a
-WHERE d.model_name IN (
-    'Galaxy A15', 'Galaxy A16', 'Galaxy A25', 'Galaxy A26', 'Galaxy A35', 'Galaxy A36',
-    'Galaxy A54', 'Galaxy A55', 'Galaxy A56',
-    'Galaxy S23', 'Galaxy S24', 'Galaxy S24 FE', 'Galaxy S25', 'Galaxy S25 Ultra',
-    'Galaxy S26', 'Galaxy S26 Plus', 'Galaxy S26 Ultra'
-);
+CROSS JOIN fit_accessory a;
 
 INSERT INTO product_compatibilities (product_id, device_id)
 SELECT id, substring(sku FROM '[0-9]+$')::BIGINT
 FROM products
-WHERE sku ~ '^UT-(CLR|SIL|ARM|WLT|TGL|PRV|CAM)-[0-9]+$';
+WHERE sku ~ '^UT-(TGL|HYD|CLR|SIL|ARM)-[0-9]+$';
+
+-- ---------------------------------------------------------------------
+-- 4. Listings (product_groups): what the shop shows as one card
+-- ---------------------------------------------------------------------
+-- 4a. One listing per case / protector type; the option is the device
+INSERT INTO product_groups (name, category_id, option_type)
+SELECT label, category_id, 'DEVICE' FROM fit_accessory ORDER BY category_id, label;
+
+UPDATE products p
+SET group_id    = g.id,
+    option_name = substring(p.name FROM ' for (.*)$')
+FROM fit_accessory a
+JOIN product_groups g ON g.name = a.label AND g.category_id = a.category_id AND g.option_type = 'DEVICE'
+WHERE p.sku ~ ('^UT-' || a.code || '-[0-9]+$');
+
+-- 4b. Everything else: products whose names differ only after " - " share a listing,
+--     e.g. "Galaxy A54 Back Cover - Black" and "- White" -> "Galaxy A54 Back Cover"
+CREATE TEMP TABLE product_split ON COMMIT DROP AS
+SELECT id, sku, category_id, variant,
+       COALESCE(substring(name FROM '^(.*?) - .*$'), name) AS base_name,
+       substring(name FROM '^.*? - (.*)$')                AS option_label
+FROM products
+WHERE group_id IS NULL;
+
+INSERT INTO product_groups (name, category_id, option_type)
+SELECT base_name, category_id, CASE WHEN COUNT(*) > 1 THEN 'COLOR' ELSE 'NONE' END
+FROM product_split
+GROUP BY base_name, category_id
+ORDER BY category_id, base_name;
+
+WITH labelled AS (
+    SELECT s.id, g.id AS group_id, g.option_type, s.sku,
+           COALESCE(s.option_label, s.variant, 'Standard') AS label
+    FROM product_split s
+    JOIN product_groups g ON g.name = s.base_name AND g.category_id = s.category_id AND g.option_type <> 'DEVICE'
+), unique_labels AS (
+    -- two options with the same label (e.g. two "Black" covers) get their SKU added
+    SELECT id, group_id, option_type,
+           CASE WHEN COUNT(*) OVER (PARTITION BY group_id, label) > 1 THEN label || ' · ' || sku ELSE label END AS label
+    FROM labelled
+)
+UPDATE products p
+SET group_id    = u.group_id,
+    option_name = CASE WHEN u.option_type = 'NONE' THEN NULL ELSE u.label END
+FROM unique_labels u
+WHERE p.id = u.id;
+
+SELECT setval(pg_get_serial_sequence('product_groups','id'), (SELECT MAX(id) FROM product_groups));
 
 SELECT setval(pg_get_serial_sequence('products','id'), (SELECT MAX(id) FROM products));
 

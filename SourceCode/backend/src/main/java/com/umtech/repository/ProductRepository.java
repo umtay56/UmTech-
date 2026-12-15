@@ -16,7 +16,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
+public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product>,
+        ProductCatalogRepository {
 
     /** Loads the category in the same query to avoid one extra query per product. */
     @Override
@@ -27,6 +28,14 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     Optional<Product> findWithDetailsById(Long id);
 
     boolean existsBySkuIgnoreCase(String sku);
+
+    /** The options of one listing, with devices for the "pick your model" list. */
+    @EntityGraph(attributePaths = "compatibleDevices")
+    List<Product> findByGroupIdAndActiveTrue(Long groupId);
+
+    long countByGroupId(Long groupId);
+
+    List<Product> findByGroupId(Long groupId);
 
     /**
      * SELECT ... FOR UPDATE: other transactions that want to change the same product wait

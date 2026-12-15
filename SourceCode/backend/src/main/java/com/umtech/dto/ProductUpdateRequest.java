@@ -18,5 +18,6 @@ public record ProductUpdateRequest(
         @NotNull @DecimalMin("0.00") @Digits(integer = 10, fraction = 2) BigDecimal price,
         @Size(max = 500) String imageUrl,
         @NotNull Boolean active,
-        List<Long> compatibleDeviceIds) {
+        List<Long> compatibleDeviceIds,
+        @Size(max = 120) String optionName) {
 }

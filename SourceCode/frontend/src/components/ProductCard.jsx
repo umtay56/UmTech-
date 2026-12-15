@@ -1,46 +1,45 @@
 import { Link as RouterLink } from 'react-router-dom';
-import { Box, Button, Card, CardActionArea, CardContent, Chip, Stack, Typography } from '@mui/material';
-import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
+import { Box, Card, CardActionArea, Typography } from '@mui/material';
 import ProductImage from './ProductImage';
-import StockChip from './StockChip';
 import { formatPrice } from '../utils/format';
-import { useCart } from '../context/CartContext';
-import { useNotify } from '../context/NotificationContext';
 
-export default function ProductCard({ product }) {
-  const { addItem } = useCart();
-  const notify = useNotify();
-  const soldOut = product.stockQuantity === 0;
-
-  const add = () => {
-    addItem(product, 1);
-    notify(`${product.name} added to cart`);
-  };
+/**
+ * One listing in the catalog. Kept simple on purpose: picture, name, price, stock.
+ * The whole card opens the product page, where the color or model is chosen.
+ */
+export default function ProductCard({ card }) {
+  const chooseModel = card.optionType === 'DEVICE' && card.optionCount > 1;
+  const to = `/products/${card.productId}${chooseModel ? '?pick=1' : ''}`;
+  const options = card.optionType === 'COLOR' && card.optionCount > 1 ? `${card.optionCount} colors / versions`
+    : chooseModel ? `${card.optionCount} models` : null;
 
   return (
-    <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column', transition: 'box-shadow .2s',
-      '&:hover': { boxShadow: '0 6px 20px rgba(11,31,92,0.12)' } }}>
-      <CardActionArea component={RouterLink} to={`/products/${product.id}`} sx={{ flex: 1, display: 'flex',
-        flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start' }}>
-        <ProductImage imageUrl={product.imageUrl} categoryId={product.categoryId} name={product.name} height={140} />
-        <CardContent sx={{ flex: 1, pb: 1 }}>
-          <Chip label={product.categoryName} size="small" variant="outlined" sx={{ mb: 1 }} />
-          <Typography variant="subtitle1" component="h3" sx={{ lineHeight: 1.3, mb: 0.5 }}>
-            {product.name}
+    <Card sx={{
+      height: '100%', borderRadius: 3, transition: 'box-shadow .2s, transform .2s',
+      '&:hover': { boxShadow: '0 8px 24px rgba(11,31,92,0.10)', transform: 'translateY(-2px)' },
+    }}>
+      <CardActionArea component={RouterLink} to={to}
+        sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}>
+        <ProductImage imageUrl={card.imageUrl} categoryId={card.categoryId} name={card.name} height={150} />
+        <Box sx={{ p: 2, flex: 1, display: 'flex', flexDirection: 'column' }}>
+          <Typography component="h3" sx={{ fontWeight: 600, lineHeight: 1.35, mb: 0.5 }}>
+            {card.name}
           </Typography>
-          <Typography variant="caption" color="text.secondary">SKU {product.sku}</Typography>
-        </CardContent>
+          {options && <Typography variant="body2" color="text.secondary">{options}</Typography>}
+          <Box sx={{ flex: 1 }} />
+          <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', mt: 1.5, gap: 1 }}>
+            <Typography sx={{ fontWeight: 700, fontSize: 18, color: 'primary.main' }}>
+              {card.fromPrice && (
+                <Typography component="span" variant="body2" color="text.secondary" sx={{ mr: 0.5 }}>from</Typography>
+              )}
+              {formatPrice(card.price)}
+            </Typography>
+            <Typography variant="body2" sx={{ color: card.inStock ? 'success.main' : 'error.main', whiteSpace: 'nowrap' }}>
+              {card.inStock ? 'In stock' : 'Out of stock'}
+            </Typography>
+          </Box>
+        </Box>
       </CardActionArea>
-      <Box sx={{ px: 2, pb: 2 }}>
-        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-          <Typography variant="h6" color="primary">{formatPrice(product.price)}</Typography>
-          <StockChip quantity={product.stockQuantity} />
-        </Stack>
-        <Button fullWidth variant="contained" color="secondary" startIcon={<AddShoppingCartIcon />}
-          onClick={add} disabled={soldOut}>
-          {soldOut ? 'Out of stock' : 'Add to cart'}
-        </Button>
-      </Box>
     </Card>
   );
 }

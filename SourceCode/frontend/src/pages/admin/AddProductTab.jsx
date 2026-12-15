@@ -9,10 +9,14 @@ import { useNotify } from '../../context/NotificationContext';
 
 const EMPTY = {
   sku: '', name: '', categoryId: '', price: '', stockQuantity: '0',
-  color: '', variant: '', description: '', imageUrl: '', devices: [],
+  color: '', variant: '', description: '', imageUrl: '', devices: [], listing: null, optionName: '',
 };
 
-/** Admin tab "Add product". The backend checks the SKU is unique and records the initial stock. */
+/**
+ * Admin tab "Add product". The backend checks the SKU is unique and records the initial stock.
+ * A product can get its own listing, or join an existing one as a new option
+ * (e.g. a new color of "Galaxy A54 Back Cover").
+ */
 export default function AddProductTab() {
   const notify = useNotify();
   const [categories, setCategories] = useState([]);
@@ -22,11 +26,26 @@ export default function AddProductTab() {
   const [error, setError] = useState(null);
   const [created, setCreated] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [listingSearch, setListingSearch] = useState('');
+  const [listings, setListings] = useState([]);
 
   useEffect(() => {
     api.get('/api/categories').then(setCategories).catch(() => {});
     api.get('/api/devices').then(setDevices).catch(() => {});
   }, []);
+
+  // search listings while the admin types (short pause so not every key press calls the API)
+  useEffect(() => {
+    const text = listingSearch.trim();
+    if (text.length < 2) {
+      setListings([]);
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      api.get(`/api/admin/products/listings?q=${encodeURIComponent(text)}`).then(setListings).catch(() => {});
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [listingSearch]);
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const category = categories.find((c) => String(c.id) === String(form.categoryId));
@@ -49,6 +68,8 @@ export default function AddProductTab() {
         description: form.description.trim() || null,
         imageUrl: form.imageUrl.trim() || null,
         compatibleDeviceIds: form.devices.map((d) => d.id),
+        groupId: form.listing?.id ?? null,
+        optionName: form.listing ? form.optionName.trim() : null,
       });
       notify(`${product.name} was added.`);
       setCreated(product);
@@ -84,6 +105,31 @@ export default function AddProductTab() {
             </MenuItem>
           ))}
         </TextField>
+        <Autocomplete
+          sx={{ gridColumn: { md: '1 / -1' } }}
+          options={listings}
+          value={form.listing}
+          filterOptions={(x) => x}
+          onInputChange={(_, value) => setListingSearch(value)}
+          onChange={(_, listing) => setForm({
+            ...form, listing, categoryId: listing ? String(listing.categoryId) : form.categoryId,
+          })}
+          getOptionLabel={(l) => `${l.name} (${l.categoryName})`}
+          isOptionEqualToValue={(a, b) => a.id === b.id}
+          noOptionsText={listingSearch.trim().length < 2 ? 'Type at least 2 letters' : 'No listing found'}
+          renderInput={(p) => (
+            <TextField {...p} label="Add to an existing listing (optional)"
+              placeholder="e.g. Galaxy A54 Back Cover"
+              helperText={form.listing
+                ? 'The product appears as a new option of this listing.'
+                : 'Leave empty to create a new listing for this product.'} />
+          )}
+        />
+        {form.listing && (
+          <TextField label="Option name" required value={form.optionName} onChange={set('optionName')}
+            placeholder={form.listing.optionType === 'DEVICE' ? 'e.g. Galaxy A57' : 'e.g. Green'}
+            sx={{ gridColumn: { md: '1 / -1' } }} {...fe('optionName')} />
+        )}
         <TextField label="Product name" required value={form.name} onChange={set('name')}
           placeholder="e.g. Galaxy A54 Battery" sx={{ gridColumn: { md: '1 / -1' } }} {...fe('name')} />
         <TextField label="Price (VAT included)" required type="number" value={form.price} onChange={set('price')}
@@ -120,7 +166,8 @@ export default function AddProductTab() {
       {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
       <Stack direction="row" spacing={2} sx={{ mt: 3 }}>
         <Button type="submit" variant="contained" startIcon={<AddIcon />}
-          disabled={busy || !form.sku || !form.name || !form.categoryId || form.price === ''}>
+          disabled={busy || !form.sku || !form.name || !form.categoryId || form.price === ''
+            || (form.listing && !form.optionName.trim())}>
           {busy ? 'Saving...' : 'Add product'}
         </Button>
         <Button onClick={() => { setForm(EMPTY); setFieldErrors({}); setError(null); }} disabled={busy}>
