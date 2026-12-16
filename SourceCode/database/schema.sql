@@ -4,6 +4,7 @@
 -- Run order: 1) schema.sql  2) seed_data.sql
 -- =====================================================================
 
+DROP TABLE IF EXISTS favorites              CASCADE;
 DROP TABLE IF EXISTS product_images         CASCADE;
 DROP TABLE IF EXISTS stock_movements        CASCADE;
 DROP TABLE IF EXISTS product_questions      CASCADE;
@@ -189,3 +190,16 @@ CREATE TABLE stock_movements (
     created_at      TIMESTAMP   NOT NULL DEFAULT NOW()
 );
 CREATE INDEX idx_stock_movements_product ON stock_movements(product_id);
+
+-- ---------------------------------------------------------------------
+-- 10. favorites (products a customer saved with the heart button)
+-- A product can be saved only once per user. Removing a product from
+-- favorites deletes the row; deleting a user or product removes it too.
+-- ---------------------------------------------------------------------
+CREATE TABLE favorites (
+    id          BIGSERIAL PRIMARY KEY,
+    user_id     BIGINT    NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product_id  BIGINT    NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    created_at  TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_favorites_user_product UNIQUE (user_id, product_id)
+);

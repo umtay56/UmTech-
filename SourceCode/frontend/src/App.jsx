@@ -12,6 +12,8 @@ import CheckoutPage from './pages/CheckoutPage';
 import OrderSuccessPage from './pages/OrderSuccessPage';
 import OrderHistoryPage from './pages/OrderHistoryPage';
 import MyQuestionsPage from './pages/MyQuestionsPage';
+import FavoritesPage from './pages/FavoritesPage';
+import { AboutPage, ContactPage, FaqPage, ShippingReturnsPage } from './pages/InfoPages';
 import ProfilePage from './pages/ProfilePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -31,11 +33,16 @@ export default function App() {
         <Route path="cart" element={<CartPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route path="about" element={<AboutPage />} />
+        <Route path="faq" element={<FaqPage />} />
+        <Route path="shipping-returns" element={<ShippingReturnsPage />} />
+        <Route path="contact" element={<ContactPage />} />
 
         <Route path="checkout" element={<RequireAuth><CheckoutPage /></RequireAuth>} />
         <Route path="orders/success/:id" element={<RequireAuth><OrderSuccessPage /></RequireAuth>} />
         <Route path="orders" element={<RequireAuth><OrderHistoryPage /></RequireAuth>} />
         <Route path="questions" element={<RequireAuth><MyQuestionsPage /></RequireAuth>} />
+        <Route path="favorites" element={<RequireAuth><FavoritesPage /></RequireAuth>} />
         <Route path="profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
 
         <Route

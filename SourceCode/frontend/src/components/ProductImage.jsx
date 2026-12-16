@@ -13,6 +13,7 @@ import PhoneAndroidIcon from '@mui/icons-material/PhoneAndroid';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import WifiTetheringIcon from '@mui/icons-material/WifiTethering';
 import ElectricalServicesIcon from '@mui/icons-material/ElectricalServices';
+import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
 import { apiUrl } from '../api/client';
 
 /** Small icons for menus and category lists. */
@@ -30,6 +31,7 @@ export const CATEGORY_ICONS = {
   11: ShieldOutlinedIcon,
   12: WifiTetheringIcon,
   13: ElectricalServicesIcon,
+  14: SellOutlinedIcon,
 };
 
 // Color words used in option names ("Black (Alternative)", "Pink Gold", "Navy") -> paint.
@@ -225,10 +227,10 @@ function Cable({ text, x = 0, y = 0, scale = 1 }) {
   );
 }
 
-function PowerBank({ text, shine }) {
+function PowerBank({ text, shine, x = 0, y = 0, scale = 1 }) {
   const body = paintFor(text, '#2B2F37');
   return (
-    <g>
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
       <rect x="64" y="12" width="72" height="132" rx="14" fill={body} stroke={outlineFor(body)} />
       <rect x="88" y="12" width="24" height="5" rx="2.5" fill="#15171C" />
       {[0, 1, 2, 3].map((i) => (
@@ -361,13 +363,82 @@ function WirelessCharger({ text, shine }) {
   );
 }
 
-function ChargingKit({ text, shine }) {
+function CarCharger({ text, shine, x = 0, y = 0, scale = 1 }) {
+  const body = paintFor(text, '#2B2F37');
+  const watts = text.match(/(\d+)\s?w\b/)?.[1];
   return (
-    <g>
-      <Cable text="" x={40} y={22} scale={0.72} />
-      <Adapter text={text} shine={shine} x={-28} y={4} scale={0.92} />
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <rect x="92" y="112" width="16" height="22" rx="5" fill="#A9B0BC" />
+      <rect x="86" y="96" width="5" height="12" rx="2" fill="#A9B0BC" />
+      <rect x="109" y="96" width="5" height="12" rx="2" fill="#A9B0BC" />
+      <path d="M78 54 h44 l-8 62 h-28 z" fill={body} stroke={outlineFor(body)} />
+      <rect x="70" y="18" width="60" height="42" rx="14" fill={body} stroke={outlineFor(body)} />
+      <rect x="82" y="28" width="14" height="6" rx="3" fill="#15171C" />
+      <rect x="104" y="28" width="14" height="6" rx="3" fill="#15171C" />
+      <text x="100" y="52" textAnchor="middle" fontSize="11" fontWeight="700"
+        fill={isLight(body) ? '#0A3D9C' : '#C9D3E8'} fontFamily="Roboto, Arial, sans-serif">
+        {watts ? `${watts}W` : 'CAR'}
+      </text>
+      <rect x="70" y="18" width="60" height="42" rx="14" fill={shine} />
     </g>
   );
+}
+
+/**
+ * A kit shows what is inside, read from its name:
+ * "25W + 45W Adapters" -> two adapters, "Power Bank" -> a power bank, "Car Charger" -> a car charger.
+ * Every kit also has a cable, drawn behind the other items.
+ */
+function ChargingKit({ text, shine }) {
+  const color = paintFor(text, '#F5F6F8') === '#24272E' ? 'black' : 'white';
+  const watts = [...text.matchAll(/(\d+)\s?w\b/g)].map((m) => `${color} ${m[1]}w`);
+  const items = [{ Item: Adapter, text: watts[0] ?? color }];
+  if (text.includes('car')) items.push({ Item: CarCharger, text: watts[1] ?? watts[0] ?? color });
+  else if (watts.length > 1) items.push({ Item: Adapter, text: watts[1] });
+  if (text.includes('power bank')) items.push({ Item: PowerBank, text: `${color} ${text.match(/\d+\s?mah/)?.[0] ?? ''}` });
+
+  if (items.length === 1) {
+    return (
+      <g>
+        <Cable text="" x={40} y={22} scale={0.72} />
+        <Adapter text={items[0].text} shine={shine} x={-28} y={4} scale={0.92} />
+      </g>
+    );
+  }
+  // two items side by side, each scaled around the drawing center (100, 80)
+  const scale = 0.62;
+  return (
+    <g>
+      <Cable text="" x={100 - 100 * 0.62} y={86 - 80 * 0.62} scale={0.62} />
+      {items.slice(0, 2).map(({ Item, text: itemText }, i) => {
+        const cx = i === 0 ? 58 : 142;
+        return <Item key={i} text={itemText} shine={shine} x={cx - 100 * scale} y={76 - 80 * scale} scale={scale} />;
+      })}
+    </g>
+  );
+}
+
+/** Galaxy SmartTag2: a long rounded tag with a key-ring hole; the 4 pack shows two black and two white. */
+function SmartTag({ text, shine }) {
+  const tag = (body, x, y, scale) => (
+    <g key={`${x}${y}`} transform={`translate(${x} ${y}) scale(${scale})`}>
+      <rect x="72" y="18" width="56" height="120" rx="28" fill={body} stroke={outlineFor(body)} />
+      <circle cx="100" cy="44" r="12" fill="#E9EEF9" stroke={outlineFor(body)} />
+      <circle cx="100" cy="98" r="13" fill="none" stroke={isLight(body) ? '#C9D0DC' : '#3A3F49'} strokeWidth="2" />
+      <rect x="72" y="18" width="56" height="120" rx="28" fill={shine} />
+    </g>
+  );
+  if (text.includes('4 pack')) {
+    const black = '#24272E';
+    const white = '#F5F6F8';
+    return (
+      <g>
+        {[[black, 40], [white, 80], [black, 120], [white, 160]].map(([body, cx]) =>
+          tag(body, cx - 100 * 0.62, 80 - 80 * 0.62, 0.62))}
+      </g>
+    );
+  }
+  return tag(paintFor(text, '#24272E'), 0, 0, 1);
 }
 
 const SHAPES = {
@@ -384,4 +455,5 @@ const SHAPES = {
   11: ScreenProtector,
   12: WirelessCharger,
   13: ChargingKit,
+  14: SmartTag,
 };

@@ -14,6 +14,7 @@ import Loading from '../components/Loading';
 import PageTitle from '../components/PageTitle';
 import QuestionsSection from '../components/QuestionsSection';
 import RecentlyViewed from '../components/RecentlyViewed';
+import FavoriteButton from '../components/FavoriteButton';
 import { addRecent } from '../utils/recent';
 import { api } from '../api/client';
 import { formatPrice } from '../utils/format';
@@ -151,6 +152,7 @@ export default function ProductDetailPage() {
                 }}>
                 Buy now
               </Button>
+              {!picking && <FavoriteButton productId={product.id} variant="button" />}
             </Stack>
 
             {product.description && (

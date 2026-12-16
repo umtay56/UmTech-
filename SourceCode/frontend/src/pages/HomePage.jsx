@@ -14,7 +14,7 @@ import { api } from '../api/client';
 import { NAVY } from '../theme';
 import heroPhoto from '../assets/photos/hero-parts.jpg';
 import partsPhoto from '../assets/photos/tile-parts.jpg';
-import accessoriesPhoto from '../assets/photos/phone-earbuds.jpg';
+import accessoriesPhoto from '../assets/photos/tile-accessories.webp';
 
 // light lift on hover, the same as the product cards
 const HOVER = {
@@ -47,7 +47,7 @@ export default function HomePage() {
         />
         <PhotoTile
           photo={accessoriesPhoto}
-          position="center 45%"
+          position="center"
           title="Accessories"
           text="Chargers, charging kits, cases, screen protectors and more."
           to="/products?productType=ACCESSORY"

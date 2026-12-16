@@ -15,5 +15,7 @@ public interface ProductQuestionRepository extends JpaRepository<ProductQuestion
 
     Page<ProductQuestion> findByAnswerIsNull(Pageable pageable);
 
+    long countByAnswerIsNull();
+
     Page<ProductQuestion> findByAnswerIsNotNull(Pageable pageable);
 }

@@ -412,6 +412,52 @@ class ApiIntegrationTest {
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0};
 
     @Test
+    void adminSummaryCountsANewOrderAndIsAdminOnly() throws Exception {
+        String before = mvc.perform(get("/api/admin/summary").with(as(admin)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        Integer ordersBefore = JsonPath.read(before, "$.orderCount");
+        Integer confirmedBefore = JsonPath.read(before, "$.ordersByStatus.CONFIRMED");
+        Integer openBefore = JsonPath.read(before, "$.openOrders");
+
+        Product product = productWithStockAtLeast(1);
+        mvc.perform(post("/api/orders").with(as(customer)).contentType(MediaType.APPLICATION_JSON)
+                        .content(orderJson(product.getId(), 1)))
+                .andExpect(status().isCreated());
+
+        mvc.perform(get("/api/admin/summary").with(as(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orderCount").value(ordersBefore + 1))
+                .andExpect(jsonPath("$.ordersByStatus.CONFIRMED").value(confirmedBefore + 1)) // paid orders start confirmed
+                .andExpect(jsonPath("$.openOrders").value(openBefore + 1))
+                .andExpect(jsonPath("$.recentOrders[0].customerEmail").value("customer@test.local"))
+                .andExpect(jsonPath("$.lowStockLimit").value(5));
+        mvc.perform(get("/api/admin/summary").with(as(customer))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void customerSavesAndRemovesFavoritesAndOthersCannotSeeThem() throws Exception {
+        Product product = productWithStockAtLeast(1);
+        String url = "/api/favorites/" + product.getId();
+
+        mvc.perform(get("/api/favorites")).andExpect(status().isUnauthorized());
+        mvc.perform(put(url).with(as(customer))).andExpect(status().isNoContent());
+        mvc.perform(put(url).with(as(customer))).andExpect(status().isNoContent()); // twice is harmless
+
+        mvc.perform(get("/api/favorites").with(as(customer)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].id").value(product.getId()));
+        mvc.perform(get("/api/favorites/ids").with(as(customer)))
+                .andExpect(jsonPath("$[0]").value(product.getId()));
+        mvc.perform(get("/api/favorites").with(as(otherCustomer)))
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        mvc.perform(delete(url).with(as(customer))).andExpect(status().isNoContent());
+        mvc.perform(get("/api/favorites").with(as(customer))).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(put("/api/favorites/999999999").with(as(customer))).andExpect(status().isNotFound());
+    }
+
+    @Test
     void adminUploadsAndRemovesAProductPhoto() throws Exception {
         Product product = productBySku("UT-CLR-063");
         String url = "/api/admin/products/" + product.getId() + "/image";

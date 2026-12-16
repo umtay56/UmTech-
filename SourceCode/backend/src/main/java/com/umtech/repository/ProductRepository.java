@@ -35,6 +35,16 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     long countByGroupId(Long groupId);
 
+    long countByActiveTrue();
+
+    long countByActiveTrueAndStockQuantity(int stockQuantity);
+
+    long countByActiveTrueAndStockQuantityBetween(int min, int max);
+
+    /** Products in the shop that are running out, lowest stock first. */
+    @EntityGraph(attributePaths = "category")
+    List<Product> findTop8ByActiveTrueAndStockQuantityLessThanEqualOrderByStockQuantityAscIdAsc(int maxStock);
+
     List<Product> findByGroupId(Long groupId);
 
     /**

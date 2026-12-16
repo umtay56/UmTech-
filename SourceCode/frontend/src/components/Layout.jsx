@@ -8,6 +8,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined';
 import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import QuestionAnswerOutlinedIcon from '@mui/icons-material/QuestionAnswerOutlined';
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
@@ -15,6 +16,8 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import logo from '../assets/umtech-logo.png';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useFavorites } from '../context/FavoritesContext';
+import { INFO_PAGES } from '../pages/InfoPages';
 import { useNotify } from '../context/NotificationContext';
 import MainNav from './MainNav';
 import { NAVY } from '../theme';
@@ -90,12 +93,30 @@ function Header() {
           </Box>
 
           <Stack direction="row" spacing={{ xs: 1, md: 1.5 }} sx={{ alignItems: 'center', ml: 'auto' }}>
+            <FavoritesButton />
             <CartButton />
             <AccountMenu />
           </Stack>
         </Toolbar>
       </Container>
     </AppBar>
+  );
+}
+
+/** Heart in the header, only for signed-in users (favorites are saved per account). */
+function FavoritesButton() {
+  const { isLoggedIn } = useAuth();
+  const { count } = useFavorites();
+  if (!isLoggedIn) return null;
+  return (
+    <Tooltip title="My favorites">
+      <IconButton component={RouterLink} to="/favorites" color="primary" aria-label={`My favorites, ${count} saved`}
+        sx={{ width: { md: 52 }, height: { md: 52 } }}>
+        <Badge badgeContent={count} color="secondary" max={99}>
+          <FavoriteBorderIcon sx={{ fontSize: { md: 30 } }} />
+        </Badge>
+      </IconButton>
+    </Tooltip>
   );
 }
 
@@ -162,6 +183,9 @@ function AccountMenu() {
         <MenuItem onClick={() => go('/orders')}>
           <ListItemIcon><ReceiptLongOutlinedIcon fontSize="small" /></ListItemIcon>My orders
         </MenuItem>
+        <MenuItem onClick={() => go('/favorites')}>
+          <ListItemIcon><FavoriteBorderIcon fontSize="small" /></ListItemIcon>My favorites
+        </MenuItem>
         <MenuItem onClick={() => go('/questions')}>
           <ListItemIcon><QuestionAnswerOutlinedIcon fontSize="small" /></ListItemIcon>My questions
         </MenuItem>
@@ -191,10 +215,12 @@ const FOOTER_LINKS = [
   ]],
   ['Your account', [
     ['My orders', '/orders'],
+    ['My favorites', '/favorites'],
     ['My questions', '/questions'],
     ['Profile', '/profile'],
     ['Cart', '/cart'],
   ]],
+  ['Help', INFO_PAGES],
 ];
 
 function Footer() {
@@ -202,7 +228,7 @@ function Footer() {
   return (
     <Box component="footer" sx={{ bgcolor: NAVY, color: 'rgba(255,255,255,0.85)', pt: 5, pb: 3, mt: 6 }}>
       <Container maxWidth="lg">
-        <Box sx={{ display: 'grid', gap: 4, gridTemplateColumns: { xs: '1fr 1fr', md: '2fr 1fr 1fr 1.4fr' } }}>
+        <Box sx={{ display: 'grid', gap: 4, gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)', md: '2fr 1fr 1fr 1fr 1.4fr' } }}>
           <Box sx={{ gridColumn: { xs: '1 / -1', md: 'auto' } }}>
             <Typography variant="h6" sx={{ color: 'white', fontWeight: 700 }}>UmTech</Typography>
             <Typography variant="body2" sx={{ mt: 1, maxWidth: 320 }}>

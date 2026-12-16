@@ -2838,7 +2838,83 @@ CROSS JOIN fit_accessory a;
 INSERT INTO product_compatibilities (product_id, device_id)
 SELECT id, substring(sku FROM '[0-9]+$')::BIGINT
 FROM products
-WHERE sku ~ '^UT-(TGL|HYD|CLR|SIL|ARM)-[0-9]+$';
+WHERE sku ~ '^UT-(TGL|HYD|CLR|SIL|ARM)-[0-9]+
+-- ---------------------------------------------------------------------
+-- 4. Listings (product_groups): what the shop shows as one card
+-- ---------------------------------------------------------------------
+-- 4a. One listing per case / protector type; the option is the device
+INSERT INTO product_groups (name, category_id, option_type)
+SELECT label, category_id, 'DEVICE' FROM fit_accessory ORDER BY category_id, label;
+
+UPDATE products p
+SET group_id    = g.id,
+    option_name = substring(p.name FROM ' for (.*)$')
+FROM fit_accessory a
+JOIN product_groups g ON g.name = a.label AND g.category_id = a.category_id AND g.option_type = 'DEVICE'
+WHERE p.sku ~ ('^UT-' || a.code || '-[0-9]+$');
+
+-- 4b. Everything else: products whose names differ only after " - " share a listing,
+--     e.g. "Galaxy A54 Back Cover - Black" and "- White" -> "Galaxy A54 Back Cover"
+CREATE TEMP TABLE product_split ON COMMIT DROP AS
+SELECT id, sku, category_id, variant,
+       COALESCE(substring(name FROM '^(.*?) - .*$'), name) AS base_name,
+       substring(name FROM '^.*? - (.*)$')                AS option_label
+FROM products
+WHERE group_id IS NULL;
+
+INSERT INTO product_groups (name, category_id, option_type)
+SELECT base_name, category_id, CASE WHEN COUNT(*) > 1 THEN 'COLOR' ELSE 'NONE' END
+FROM product_split
+GROUP BY base_name, category_id
+ORDER BY category_id, base_name;
+
+WITH labelled AS (
+    SELECT s.id, g.id AS group_id, g.option_type, s.sku,
+           COALESCE(s.option_label, s.variant, 'Standard') AS label
+    FROM product_split s
+    JOIN product_groups g ON g.name = s.base_name AND g.category_id = s.category_id AND g.option_type <> 'DEVICE'
+), unique_labels AS (
+    -- two options with the same label (e.g. two "Black" covers) get their SKU added
+    SELECT id, group_id, option_type,
+           CASE WHEN COUNT(*) OVER (PARTITION BY group_id, label) > 1 THEN label || ' · ' || sku ELSE label END AS label
+    FROM labelled
+)
+UPDATE products p
+SET group_id    = u.group_id,
+    option_name = CASE WHEN u.option_type = 'NONE' THEN NULL ELSE u.label END
+FROM unique_labels u
+WHERE p.id = u.id;
+
+SELECT setval(pg_get_serial_sequence('product_groups','id'), (SELECT MAX(id) FROM product_groups));
+
+SELECT setval(pg_get_serial_sequence('products','id'), (SELECT MAX(id) FROM products));
+
+INSERT INTO stock_movements (product_id, movement_type, quantity, previous_stock, new_stock, reason)
+SELECT id, 'STOCK_IN', stock_quantity, 0, stock_quantity, 'Initial stock (seed data)' FROM products WHERE stock_quantity > 0;
+-- Admin account. The login itself lives in Firebase Authentication;
+-- firebase_uid links that Firebase user to the ADMIN role here.
+-- Everyone who signs up from the website gets the CUSTOMER role.
+INSERT INTO users (firebase_uid, email, full_name, role) VALUES
+('zhI2LT8iLwSz4FeSNINJF7bliTs1', 'umvtay@gmail.com', 'UmTech Admin', 'ADMIN');
+COMMIT;
+;
+
+-- ---------------------------------------------------------------------
+-- 3c. Galaxy SmartTag2 item trackers (original Samsung products)
+--     They work with SmartThings Find on Galaxy phones only, so they fit the shop.
+--     Added after the generated products so earlier product ids do not change.
+-- ---------------------------------------------------------------------
+INSERT INTO categories (id, name, slug, description, product_type) VALUES
+(14, 'Smart Tags', 'smart-tags', 'Galaxy SmartTag item trackers for keys, bags and luggage.', 'ACCESSORY');
+SELECT setval(pg_get_serial_sequence('categories','id'), (SELECT MAX(id) FROM categories));
+
+INSERT INTO products (sku, name, description, category_id, color, variant, price, stock_quantity) VALUES
+('EI-T5600BBEGEU', 'Galaxy SmartTag2 - Black',
+ 'Item tracker for keys, bags and luggage. Shows its location in the SmartThings Find app on Galaxy phones (Android 9 or later). IP67 water and dust resistant; the battery lasts up to 500 days in power saving mode.', 14, 'Black', NULL, 1499.90, 24),
+('EI-T5600BWEGEU', 'Galaxy SmartTag2 - White',
+ 'Item tracker for keys, bags and luggage. Shows its location in the SmartThings Find app on Galaxy phones (Android 9 or later). IP67 water and dust resistant; the battery lasts up to 500 days in power saving mode.', 14, 'White', NULL, 1499.90, 24),
+('EI-T5600KWEGEU', 'Galaxy SmartTag2 4 Pack',
+ 'Four SmartTag2 trackers (2 black, 2 white) for the whole family. Separately ₺5,999.60, in the pack ₺4,999.90 (you save ₺999.70).', 14, 'Black', NULL, 4999.90, 10);
 
 -- ---------------------------------------------------------------------
 -- 4. Listings (product_groups): what the shop shows as one card

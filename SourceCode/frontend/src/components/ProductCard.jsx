@@ -1,6 +1,7 @@
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Card, CardActionArea, Typography } from '@mui/material';
 import ProductImage from './ProductImage';
+import FavoriteButton from './FavoriteButton';
 import { formatPrice } from '../utils/format';
 
 /**
@@ -15,7 +16,7 @@ export default function ProductCard({ card }) {
 
   return (
     <Card sx={{
-      height: '100%', borderRadius: 3, transition: 'box-shadow .2s, transform .2s',
+      height: '100%', borderRadius: 3, position: 'relative', transition: 'box-shadow .2s, transform .2s',
       '&:hover': { boxShadow: '0 8px 24px rgba(11,31,92,0.10)', transform: 'translateY(-2px)' },
     }}>
       <CardActionArea component={RouterLink} to={to}
@@ -42,6 +43,8 @@ export default function ProductCard({ card }) {
           </Box>
         </Box>
       </CardActionArea>
+      {/* outside the link area, so clicking the heart does not open the product */}
+      {!chooseModel && <FavoriteButton productId={card.productId} sx={{ position: 'absolute', top: 8, right: 8 }} />}
     </Card>
   );
 }

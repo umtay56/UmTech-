@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import {
-  Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Chip, Stack, Table, TableBody,
-  TableCell, TableHead, TableRow, Typography,
+  Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Chip, Stack, Step, StepLabel, Stepper, Table,
+  TableBody, TableCell, TableHead, TableRow, Typography,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
@@ -78,6 +78,7 @@ function OrderAccordion({ order, defaultExpanded }) {
         </Box>
       </AccordionSummary>
       <AccordionDetails>
+        <OrderProgress status={order.status} />
         <Box sx={{ overflowX: 'auto' }}>
           <Table size="small" aria-label={`Items of order ${order.orderNumber}`}>
             <TableHead>
@@ -118,5 +119,34 @@ function OrderAccordion({ order, defaultExpanded }) {
         </Stack>
       </AccordionDetails>
     </Accordion>
+  );
+}
+
+// The way an order moves forward; CANCELLED is shown as a note instead of a step.
+const STEPS = [
+  { status: 'PENDING', label: 'Placed' },
+  { status: 'CONFIRMED', label: 'Confirmed' },
+  { status: 'SHIPPED', label: 'Shipped' },
+  { status: 'DELIVERED', label: 'Delivered' },
+];
+
+/** Where the order is now: steps reached so far are ticked, the next one is highlighted. */
+function OrderProgress({ status }) {
+  if (status === 'CANCELLED') {
+    return (
+      <Alert severity="warning" sx={{ mb: 2 }}>
+        This order was cancelled and will not be shipped.
+      </Alert>
+    );
+  }
+  const current = STEPS.findIndex((s) => s.status === status);
+  return (
+    <Stepper activeStep={current + 1} alternativeLabel sx={{ mb: 3, mt: 1 }} aria-label="Order progress">
+      {STEPS.map((step, index) => (
+        <Step key={step.status} completed={index <= current}>
+          <StepLabel>{step.label}</StepLabel>
+        </Step>
+      ))}
+    </Stepper>
   );
 }
