@@ -9,11 +9,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** The heart button and the "My favorites" page. Only for logged-in users (see SecurityConfig). */
 @RestController
 @RequestMapping("/api/favorites")
 public class FavoriteController {
-
     private final FavoriteService favoriteService;
 
     public FavoriteController(FavoriteService favoriteService) {

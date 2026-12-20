@@ -9,11 +9,6 @@ import { useNotify } from '../../context/NotificationContext';
 import { formatPrice } from '../../utils/format';
 import PhotoField, { photoProblem } from './PhotoField';
 
-/**
- * Edit price, name, category, compatible devices and shop visibility of a product.
- * SKU and stock are not edited here: stock changes go through "Change stock" so they are logged.
- * The photo is uploaded (or removed) right away, separately from "Save changes".
- */
 export default function EditProductDialog({ productId, onClose, onSaved }) {
   const notify = useNotify();
   const [original, setOriginal] = useState(null);

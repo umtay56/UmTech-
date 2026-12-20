@@ -10,24 +10,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * The ONLY place where a product's stock is changed.
- * Every change also writes a stock_movements row, so the stock history is always complete.
- * Callers must load the product with a row lock (ProductRepository.find...ForUpdate).
- */
 @Service
 public class StockService {
-
     private final StockMovementRepository stockMovementRepository;
 
     public StockService(StockMovementRepository stockMovementRepository) {
         this.stockMovementRepository = stockMovementRepository;
     }
 
-    /**
-     * @param change      positive adds stock, negative removes stock
-     * @param performedBy null for system actions
-     */
     @Transactional(propagation = Propagation.MANDATORY)
     public StockMovement change(Product product, int change, MovementType type, String reason, User performedBy) {
         int previous = product.getStockQuantity();

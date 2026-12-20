@@ -18,20 +18,13 @@ import {
   compareModels, compareSeries, deviceKind, getMyDevice, loadDevices, onMyDeviceChange, setMyDevice, shortSeries,
 } from '../utils/devices';
 
-/**
- * Main navigation: two menus instead of a long category strip.
- *  - Spare parts: Phone / Tablet -> series -> model, which opens the model's page
- *  - Accessories: the accessory categories
- * Desktop shows a panel under the button; phones get a drawer with the same content.
- */
 export default function MainNav() {
   const theme = useTheme();
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
   const barRef = useRef(null);
-  const [open, setOpen] = useState(null); // 'parts' | 'accessories' | null
+  const [open, setOpen] = useState(null);
   const location = useLocation();
 
-  // close the menu after navigating
   useEffect(() => setOpen(null), [location.pathname, location.search]);
 
   const toggle = (menu) => setOpen((current) => (current === menu ? null : menu));
@@ -101,7 +94,6 @@ function MenuButton({ label, active, onClick }) {
   );
 }
 
-/** Shortcut to the model the customer picked last. */
 function MyDeviceChip() {
   const [device, setDevice] = useState(getMyDevice);
   useEffect(() => onMyDeviceChange(setDevice), []);
@@ -125,7 +117,6 @@ function MyDeviceChip() {
   );
 }
 
-/** Phone / Tablet -> series -> model. Typing a model name skips the steps. */
 function SparePartsPanel({ onDone }) {
   const navigate = useNavigate();
   const [devices, setDevices] = useState([]);
@@ -188,7 +179,6 @@ function SparePartsPanel({ onDone }) {
               <ToggleButton value="Phone"><SmartphoneIcon fontSize="small" sx={{ mr: 0.5 }} />Phone</ToggleButton>
               <ToggleButton value="Tablet"><TabletAndroidIcon fontSize="small" sx={{ mr: 0.5 }} />Tablet</ToggleButton>
             </ToggleButtonGroup>
-            {/* phones: series as chips in a row; desktop: a vertical list */}
             <Stack direction={{ xs: 'row', md: 'column' }} sx={{ flexWrap: 'wrap', gap: 0.5 }}>
               {seriesList.map((s) => (
                 <Button

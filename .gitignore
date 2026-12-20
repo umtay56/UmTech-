@@ -1,21 +1,12 @@
-# Private working files: not part of the GitHub repo or the ZIP
-docs/
-CLAUDE.md
-.claude/
-
-# Backend (Maven)
 SourceCode/backend/target/
-# Firebase service account key - never commit
 *firebase-adminsdk*.json
 serviceAccountKey.json
 
-# Frontend
 node_modules/
 SourceCode/frontend/dist/
 .env
 .env.local
 
-# IDE / OS
 .idea/
 .vscode/
 *.iml

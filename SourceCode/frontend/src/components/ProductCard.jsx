@@ -4,10 +4,6 @@ import ProductImage from './ProductImage';
 import FavoriteButton from './FavoriteButton';
 import { formatPrice } from '../utils/format';
 
-/**
- * One listing in the catalog. Kept simple on purpose: picture, name, price, stock.
- * The whole card opens the product page, where the color or model is chosen.
- */
 export default function ProductCard({ card }) {
   const chooseModel = card.optionType === 'DEVICE' && card.optionCount > 1;
   const to = `/products/${card.productId}${chooseModel ? '?pick=1' : ''}`;
@@ -43,7 +39,6 @@ export default function ProductCard({ card }) {
           </Box>
         </Box>
       </CardActionArea>
-      {/* outside the link area, so clicking the heart does not open the product */}
       {!chooseModel && <FavoriteButton productId={card.productId} sx={{ position: 'absolute', top: 8, right: 8 }} />}
     </Card>
   );

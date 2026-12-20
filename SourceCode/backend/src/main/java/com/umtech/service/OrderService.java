@@ -27,7 +27,6 @@ import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 public class OrderService {
-
     private static final DateTimeFormatter ORDER_NUMBER_TIME = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
     private final OrderRepository orderRepository;
@@ -43,17 +42,11 @@ public class OrderService {
         this.stockService = stockService;
     }
 
-    /**
-     * Checkout. Runs in one transaction: if any line fails (no stock, inactive product),
-     * nothing is saved and no stock is changed.
-     * Payment is simulated and always succeeds, so the order is created as CONFIRMED / PAID.
-     */
     @Transactional
     public OrderDto placeOrder(AuthenticatedUser auth, CreateOrderRequest request) {
         User customer = userRepository.findById(auth.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("User", auth.userId()));
 
-        // Same product twice in the cart -> one line. TreeMap keeps ids sorted.
         Map<Long, Integer> quantities = new TreeMap<>();
         for (OrderItemRequest item : request.items()) {
             quantities.merge(item.productId(), item.quantity(), Integer::sum);
@@ -85,10 +78,10 @@ public class OrderService {
             }
             OrderItem item = new OrderItem();
             item.setProduct(product);
-            item.setProductName(product.getName());   // copied, so later edits do not change old orders
+            item.setProductName(product.getName());
             item.setSku(product.getSku());
             item.setQuantity(quantity);
-            item.setUnitPrice(product.getPrice());     // price always comes from the database
+            item.setUnitPrice(product.getPrice());
             order.addItem(item);
             total = total.add(product.getPrice().multiply(BigDecimal.valueOf(quantity)));
         }
@@ -102,21 +95,19 @@ public class OrderService {
         return OrderDto.from(order);
     }
 
-    /** Order history page: the user's orders, newest first. */
     @Transactional(readOnly = true)
     public List<OrderDto> findMyOrders(AuthenticatedUser auth) {
         return orderRepository.findByUserIdOrderByCreatedAtDescIdDesc(auth.userId()).stream()
                 .map(OrderDto::from).toList();
     }
 
-    /** Customers can only see their own orders; admins can see every order. */
     @Transactional(readOnly = true)
     public OrderDto findOrder(AuthenticatedUser auth, Long orderId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order", orderId));
         boolean owner = order.getUser().getId().equals(auth.userId());
         if (!owner && auth.role() != Role.ADMIN) {
-            throw new ResourceNotFoundException("Order", orderId); // do not reveal that it exists
+            throw new ResourceNotFoundException("Order", orderId);
         }
         return OrderDto.from(order);
     }
@@ -131,7 +122,6 @@ public class OrderService {
         return PageResponse.from(orders.map(OrderDto::from));
     }
 
-    /** Admin changes the order status. Cancelling puts the items back into stock. */
     @Transactional
     public OrderDto updateStatus(AuthenticatedUser admin, Long orderId, OrderStatus newStatus) {
         Order order = orderRepository.findById(orderId)
@@ -152,7 +142,6 @@ public class OrderService {
         return OrderDto.from(order);
     }
 
-    /** e.g. UT20261215224105-4821 */
     private static String newOrderNumber() {
         return "UT" + LocalDateTime.now().format(ORDER_NUMBER_TIME) + "-"
                 + ThreadLocalRandom.current().nextInt(1000, 10000);

@@ -5,10 +5,6 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.util.List;
 
-/**
- * Admin product edit. SKU and stock are not changed here:
- * stock only changes through the stock endpoint, so every change is recorded in stock_movements.
- */
 public record ProductUpdateRequest(
         @NotBlank @Size(max = 200) String name,
         @Size(max = 1000) String description,

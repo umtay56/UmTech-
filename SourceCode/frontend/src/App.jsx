@@ -19,7 +19,6 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import NotFoundPage from './pages/NotFoundPage';
 
-// The admin panel is only downloaded when an admin opens it, so customers load a smaller app.
 const AdminPage = lazy(() => import('./pages/admin/AdminPage'));
 
 export default function App() {

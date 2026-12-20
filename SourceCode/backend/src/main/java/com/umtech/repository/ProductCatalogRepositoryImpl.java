@@ -10,9 +10,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 
-/** Spring Data picks this class up by its name (interface name + "Impl"). */
 class ProductCatalogRepositoryImpl implements ProductCatalogRepository {
-
     @PersistenceContext
     private EntityManager entityManager;
 

@@ -5,10 +5,6 @@ import { useNotify } from './NotificationContext';
 
 const FavoritesContext = createContext(null);
 
-/**
- * Favorites are saved in the database (favorites table), so they follow the user to every device.
- * Only the product ids are kept here, to fill the heart icons; the favorites page loads the products.
- */
 export function FavoritesProvider({ children }) {
   const { isLoggedIn } = useAuth();
   const notify = useNotify();
@@ -24,7 +20,6 @@ export function FavoritesProvider({ children }) {
 
   const isFavorite = useCallback((productId) => ids.has(productId), [ids]);
 
-  /** Adds or removes; the heart changes at once and goes back if the server says no. */
   const toggle = useCallback(async (productId) => {
     const adding = !ids.has(productId);
     const change = (add) => setIds((current) => {

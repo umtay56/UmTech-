@@ -18,13 +18,8 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/**
- * Checks the ID token that the React app gets from Firebase after login.
- * If no service account file is configured, login is disabled and only public endpoints work.
- */
 @Component
 public class FirebaseTokenVerifier {
-
     private static final Logger log = LoggerFactory.getLogger(FirebaseTokenVerifier.class);
 
     private final FirebaseAuth firebaseAuth;
@@ -60,7 +55,6 @@ public class FirebaseTokenVerifier {
         return firebaseAuth != null;
     }
 
-    /** Returns the verified token, or throws if the token is invalid or expired. */
     public FirebaseToken verify(String idToken) throws FirebaseAuthException {
         if (firebaseAuth == null) {
             throw new IllegalStateException("Firebase is not configured");

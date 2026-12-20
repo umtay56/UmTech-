@@ -20,22 +20,14 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Access rules:
- *  - catalog (GET categories, devices, products): everyone
- *  - /api/auth/**: any user logged in with Firebase (also before saving the profile)
- *  - /api/admin/**: ADMIN only
- *  - everything else under /api: registered CUSTOMER or ADMIN
- */
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
-
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, FirebaseTokenVerifier verifier,
                                                    UserRepository userRepository) throws Exception {
         http
-                .csrf(AbstractHttpConfigurer::disable) // stateless token API, no cookies
+                .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> {})
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
@@ -69,7 +61,6 @@ public class SecurityConfig {
         return source;
     }
 
-    /** Same JSON shape as GlobalExceptionHandler, for errors raised before a controller runs. */
     private static void writeError(HttpServletResponse res, int status, String error, String message, String path)
             throws IOException {
         res.setStatus(status);

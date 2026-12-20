@@ -12,17 +12,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UserService {
-
     private final UserRepository userRepository;
 
     public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
-    /**
-     * Called by the frontend right after Firebase login or sign-up.
-     * Creates the users row the first time (role CUSTOMER), later only updates the profile.
-     */
     @Transactional
     public UserDto sync(AuthenticatedUser auth, ProfileUpdateRequest request) {
         if (auth.email() == null || auth.email().isBlank()) {

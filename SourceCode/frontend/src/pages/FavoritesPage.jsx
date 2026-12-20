@@ -9,7 +9,6 @@ import CatalogGrid from '../components/CatalogGrid';
 import { api } from '../api/client';
 import { useFavorites } from '../context/FavoritesContext';
 
-/** Products the user saved with the heart button. Removing one here takes it off the page at once. */
 export default function FavoritesPage() {
   const { isFavorite } = useFavorites();
   const [products, setProducts] = useState(null);
@@ -23,7 +22,6 @@ export default function FavoritesPage() {
   if (!products) return <Loading />;
 
   const visible = products.filter((p) => isFavorite(p.id));
-  // same shape as a catalog card, so the usual product card can show it
   const cards = visible.map((p) => ({
     groupId: p.id, productId: p.id, name: p.name, imageUrl: p.imageUrl, categoryId: p.categoryId, color: p.color,
     price: p.price, inStock: p.stockQuantity > 0, optionType: 'NONE', optionCount: 1,

@@ -12,17 +12,15 @@ import ProductImage from '../components/ProductImage';
 import RecentlyViewed from '../components/RecentlyViewed';
 import { api } from '../api/client';
 import { NAVY } from '../theme';
-import heroPhoto from '../assets/photos/hero-parts.jpg';
+import heroPhoto from '../assets/photos/hero-galaxy.jpg';
 import partsPhoto from '../assets/photos/tile-parts.jpg';
 import accessoriesPhoto from '../assets/photos/tile-accessories.webp';
 
-// light lift on hover, the same as the product cards
 const HOVER = {
   transition: 'box-shadow .2s, transform .2s',
   '&:hover': { boxShadow: '0 10px 28px rgba(11,31,92,0.12)', transform: 'translateY(-3px)' },
 };
 
-/** Home page: one clear task first (find my model), then two ways to browse. */
 export default function HomePage() {
   const [categories, setCategories] = useState([]);
 
@@ -88,16 +86,14 @@ export default function HomePage() {
   );
 }
 
-/**
- * Photo of a phone taken apart, with a navy layer on the left so the text stays readable.
- * On phones the layer covers the whole photo.
- */
 function Hero() {
   return (
     <Paper elevation={0} sx={{
       position: 'relative', overflow: 'hidden', borderRadius: 4, color: 'white',
       minHeight: { xs: 380, md: 430 }, display: 'flex', alignItems: 'center',
-      backgroundImage: `url(${heroPhoto})`, backgroundSize: 'cover',
+      backgroundColor: NAVY, backgroundRepeat: 'no-repeat',
+      backgroundImage: `url(${heroPhoto})`,
+      backgroundSize: { xs: 'cover', md: 'auto 100%' },
       backgroundPosition: { xs: '70% center', md: 'right center' },
     }}>
       <Box aria-hidden sx={{

@@ -5,12 +5,9 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
-/** Photo of a product, uploaded in the admin panel and stored in PostgreSQL (BYTEA). */
 @Entity
 @Table(name = "product_images")
 public class ProductImage {
-
-    /** Same value as the product id: one photo per product. */
     @Id
     @Column(name = "product_id")
     private Long productId;

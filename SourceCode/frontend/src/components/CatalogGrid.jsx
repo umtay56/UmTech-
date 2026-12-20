@@ -1,7 +1,6 @@
 import { Box } from '@mui/material';
 import ProductCard from './ProductCard';
 
-/** Responsive grid of catalog cards: two columns on phones, as many as fit on larger screens. */
 export default function CatalogGrid({ cards, min = 220 }) {
   return (
     <Box sx={{

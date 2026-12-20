@@ -19,7 +19,6 @@ import { compareModels, compareSeries, loadDevices } from '../utils/devices';
 
 const PAGE_SIZE = 24;
 
-// photo headers of the two main pages (only when no narrower filter is chosen)
 const BANNERS = {
   SPARE_PART: [partsBanner, 'center 35%', 'Original Samsung and compatible parts for every Galaxy.'],
   ACCESSORY: [accessoriesBanner, 'center', 'Chargers, cables, cases, screen protectors and more.'],
@@ -32,15 +31,8 @@ const SORTS = [
   ['NAME', 'Name: A to Z'],
 ];
 
-// filters that narrow the list (q and productType decide the page itself, so they are not counted)
 const FILTER_KEYS = ['categoryId', 'deviceId', 'origin', 'inStock', 'minPrice', 'maxPrice'];
 
-/**
- * Catalog with filters and sorting. Everything lives in the URL
- * (?productType=&categoryId=&deviceId=&q=&origin=&inStock=&minPrice=&maxPrice=&sort=&page=),
- * so a filtered list can be bookmarked or shared, and the back button works.
- * Desktop: filters on the left. Phones: a "Filters" button opens them in a drawer.
- */
 export default function ProductListPage() {
   const [params, setParams] = useSearchParams();
   const get = (key) => params.get(key) ?? '';
@@ -85,7 +77,6 @@ export default function ProductListPage() {
   const category = categories.find((c) => String(c.id) === get('categoryId'));
   const device = devices.find((d) => String(d.id) === get('deviceId')) ?? null;
 
-  /** Changes filters and goes back to page 1. */
   const setFilters = (changes) => {
     const next = new URLSearchParams(params);
     Object.entries(changes).forEach(([key, value]) => {
@@ -96,7 +87,6 @@ export default function ProductListPage() {
     setParams(next);
   };
 
-  /** Keeps the page itself (search, spare parts / accessories), clears the rest. */
   const clearFilters = () => setFilters(Object.fromEntries(FILTER_KEYS.map((k) => [k, ''])));
   const activeFilters = FILTER_KEYS.filter((k) => get(k)).length;
 
@@ -212,7 +202,6 @@ export default function ProductListPage() {
 }
 
 function FilterPanel({ get, productType, categories, devices, device, category, setFilters, clearFilters, activeFilters }) {
-  // "Original / Compatible" only matters for spare parts (all accessories are UmTech products)
   const showOrigin = productType !== 'ACCESSORY' && category?.productType !== 'ACCESSORY';
 
   return (
@@ -280,7 +269,6 @@ function FilterPanel({ get, productType, categories, devices, device, category, 
   );
 }
 
-/** Two price boxes; the filter is applied with Enter or when leaving the box. */
 function PriceRange({ min, max, onApply }) {
   const [from, setFrom] = useState(min);
   const [to, setTo] = useState(max);

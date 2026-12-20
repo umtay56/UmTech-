@@ -1,6 +1,5 @@
 import { Box, Typography } from '@mui/material';
 
-/** Page header with a photo and a navy layer, used by the "Spare parts" and "Accessories" pages. */
 export default function PageBanner({ photo, position = 'center', title, subtitle }) {
   return (
     <Box sx={{

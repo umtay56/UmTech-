@@ -2,15 +2,9 @@ package com.umtech.entity;
 
 import jakarta.persistence.*;
 
-/**
- * One listing in the shop. The customer sees one card and picks an option
- * (a color or a device), like choosing a shoe size. Each option is its own
- * product with its own SKU, price and stock.
- */
 @Entity
 @Table(name = "product_groups")
 public class ProductGroup {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

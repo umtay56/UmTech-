@@ -11,11 +11,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** Checkout and the customer's order history. Requires a registered user. */
 @RestController
 @RequestMapping("/api/orders")
 public class OrderController {
-
     private final OrderService orderService;
 
     public OrderController(OrderService orderService) {
@@ -29,7 +27,6 @@ public class OrderController {
         return orderService.placeOrder(user, request);
     }
 
-    /** Order history page. */
     @GetMapping
     public List<OrderDto> myOrders(@AuthenticationPrincipal AuthenticatedUser user) {
         return orderService.findMyOrders(user);

@@ -12,13 +12,10 @@ import java.math.BigDecimal;
 import java.util.Arrays;
 import org.springframework.data.jpa.domain.Specification;
 
-/** Small reusable filters, combined in ProductService for the catalog search. */
 public final class ProductSpecifications {
-
     private ProductSpecifications() {
     }
 
-    /** Matches every product; the starting point for combining filters. */
     public static Specification<Product> all() {
         return (root, query, cb) -> cb.conjunction();
     }
@@ -27,7 +24,6 @@ public final class ProductSpecifications {
         return hasActive(true);
     }
 
-    /** true = shown in the shop, false = hidden by an admin. */
     public static Specification<Product> hasActive(boolean active) {
         return (root, query, cb) -> cb.equal(root.get("active"), active);
     }
@@ -44,7 +40,6 @@ public final class ProductSpecifications {
         return (root, query, cb) -> cb.lessThanOrEqualTo(root.get("price"), max);
     }
 
-    /** UmTech's own (compatible) products have SKUs starting with "UT-"; the rest are Samsung codes. */
     public static Specification<Product> isUmTechPart(boolean umTech) {
         return (root, query, cb) -> umTech
                 ? cb.like(root.get("sku"), "UT-%")
@@ -66,10 +61,6 @@ public final class ProductSpecifications {
         return (root, query, cb) -> cb.equal(root.get("category").get("productType"), type);
     }
 
-    /**
-     * Every word must appear in the product name, the SKU or the name of a device it fits,
-     * ignoring case. So "battery a54" and "A54 battery" find the same products.
-     */
     public static Specification<Product> matchesText(String text) {
         String[] words = Arrays.stream(text.trim().toLowerCase().split("\\s+"))
                 .filter(w -> !w.isEmpty())
@@ -87,7 +78,6 @@ public final class ProductSpecifications {
         }).toArray(Predicate[]::new));
     }
 
-    /** For the admin stock tab: products at or below the given stock level. */
     public static Specification<Product> stockAtMost(int quantity) {
         return (root, query, cb) -> cb.le(root.get("stockQuantity"), quantity);
     }

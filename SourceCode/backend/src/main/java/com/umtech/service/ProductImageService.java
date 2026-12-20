@@ -13,15 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 
-/**
- * Product photos. They are stored in the database, so a pg_dump contains the whole shop.
- * The file type is checked from the first bytes of the file, not from the name or the
- * Content-Type header the browser sends, so only real JPEG, PNG and WebP images are accepted.
- */
 @Service
 @Transactional
 public class ProductImageService {
-
     public static final int MAX_BYTES = 2 * 1024 * 1024;
 
     private final ProductImageRepository imageRepository;
@@ -42,7 +36,6 @@ public class ProductImageService {
         return new ProductImageFile(image.getContentType(), image.getData());
     }
 
-    /** Saves (or replaces) the photo and points the product's image URL at it. */
     public ProductDetailDto upload(Long productId, byte[] data) {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
@@ -60,12 +53,10 @@ public class ProductImageService {
         image.setContentType(contentType);
         image.setData(data);
         imageRepository.save(image);
-        // the version number makes browsers load the new photo instead of a cached old one
         product.setImageUrl("/api/products/" + productId + "/image?v=" + Instant.now().getEpochSecond());
         return productService.findByIdForAdmin(productId);
     }
 
-    /** Removes the photo; the shop shows the drawing again. */
     public ProductDetailDto delete(Long productId) {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
@@ -74,7 +65,6 @@ public class ProductImageService {
         return productService.findByIdForAdmin(productId);
     }
 
-    /** Recognises the file by its "magic bytes". */
     static String detectType(byte[] d) {
         if (d.length >= 3 && (d[0] & 0xFF) == 0xFF && (d[1] & 0xFF) == 0xD8 && (d[2] & 0xFF) == 0xFF) {
             return "image/jpeg";

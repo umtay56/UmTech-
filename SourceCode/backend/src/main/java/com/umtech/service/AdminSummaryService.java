@@ -15,11 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.EnumMap;
 import java.util.Map;
 
-/** Collects the admin dashboard numbers with a few count/sum queries (no rows are loaded for counting). */
 @Service
 public class AdminSummaryService {
-
-    /** Same limit as the "Low stock" filter in the admin stock tab. */
     public static final int LOW_STOCK_LIMIT = 5;
 
     private final OrderRepository orderRepository;
@@ -37,7 +34,6 @@ public class AdminSummaryService {
 
     @Transactional(readOnly = true)
     public AdminSummaryDto summary() {
-        // every status is listed, also the ones with no orders yet
         Map<OrderStatus, Long> perStatus = new EnumMap<>(OrderStatus.class);
         for (OrderStatus status : OrderStatus.values()) {
             perStatus.put(status, 0L);

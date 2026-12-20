@@ -8,7 +8,6 @@ import { api, query } from '../../api/client';
 import { useNotify } from '../../context/NotificationContext';
 import { formatDateTime, formatPrice, ORDER_STATUS } from '../../utils/format';
 
-/** Admin tab "Orders": all customer orders; the status can be moved forward or the order cancelled. */
 export default function OrdersTab() {
   const notify = useNotify();
   const [status, setStatus] = useState('');

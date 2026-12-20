@@ -23,7 +23,6 @@ export default function LoginPage() {
     try {
       const user = await login(email.trim(), password);
       notify(`Welcome back, ${user.fullName.split(' ')[0]}!`);
-      // back to the page that asked for login; admins go to their panel by default
       navigate(location.state?.from ?? (user.role === 'ADMIN' ? '/admin' : '/'), { replace: true });
     } catch (e) {
       setError(firebaseErrorMessage(e));

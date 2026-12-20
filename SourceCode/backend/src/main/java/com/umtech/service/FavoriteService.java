@@ -13,10 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/** Favorites of the logged-in user. Adding and removing are idempotent (doing it twice is harmless). */
 @Service
 public class FavoriteService {
-
     private final FavoriteRepository favoriteRepository;
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
@@ -28,7 +26,6 @@ public class FavoriteService {
         this.userRepository = userRepository;
     }
 
-    /** Saved products that are still for sale (products hidden by the admin are left out). */
     @Transactional(readOnly = true)
     public List<ProductSummaryDto> findMine(AuthenticatedUser auth) {
         return favoriteRepository.findByUserIdOrderByCreatedAtDescIdDesc(auth.userId()).stream()

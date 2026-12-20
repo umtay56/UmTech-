@@ -12,14 +12,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/devices")
 public class DeviceController {
-
     private final DeviceService deviceService;
 
     public DeviceController(DeviceService deviceService) {
         this.deviceService = deviceService;
     }
 
-    /** GET /api/devices?series=A Series  or  /api/devices?search=A54 */
     @GetMapping
     public List<DeviceDto> list(@RequestParam(required = false) String series,
                                 @RequestParam(required = false) String search) {

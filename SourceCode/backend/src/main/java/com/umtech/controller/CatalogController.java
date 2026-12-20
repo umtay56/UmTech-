@@ -14,21 +14,15 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
 
-/** Shop listings: one card per listing, with "from" prices when its options differ. */
 @RestController
 @RequestMapping("/api/catalog")
 public class CatalogController {
-
     private final ProductService productService;
 
     public CatalogController(ProductService productService) {
         this.productService = productService;
     }
 
-    /**
-     * GET /api/catalog?deviceId=63&productType=SPARE_PART&categoryId=2&q=battery
-     *     &inStock=true&minPrice=100&maxPrice=2000&origin=ORIGINAL&sort=PRICE_ASC&page=0&size=24
-     */
     @GetMapping
     public PageResponse<CatalogCardDto> search(@RequestParam(required = false) Long categoryId,
                                                @RequestParam(required = false) Long deviceId,

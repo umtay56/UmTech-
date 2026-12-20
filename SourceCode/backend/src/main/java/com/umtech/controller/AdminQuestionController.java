@@ -10,19 +10,16 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-/** Admin panel tab "Messages": answer customer questions. */
 @RestController
 @RequestMapping("/api/admin/questions")
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminQuestionController {
-
     private final QuestionService questionService;
 
     public AdminQuestionController(QuestionService questionService) {
         this.questionService = questionService;
     }
 
-    /** GET /api/admin/questions?filter=UNANSWERED|ANSWERED|ALL */
     @GetMapping
     public PageResponse<QuestionDto> list(@RequestParam(defaultValue = "UNANSWERED") QuestionService.Filter filter,
                                           @RequestParam(defaultValue = "0") int page,

@@ -13,11 +13,6 @@ const EMPTY = {
   color: '', variant: '', description: '', devices: [], listing: null, optionName: '', photo: null,
 };
 
-/**
- * Admin tab "Add product". The backend checks the SKU is unique and records the initial stock.
- * A product can get its own listing, or join an existing one as a new option
- * (e.g. a new color of "Galaxy A54 Back Cover").
- */
 export default function AddProductTab() {
   const notify = useNotify();
   const [categories, setCategories] = useState([]);
@@ -31,7 +26,6 @@ export default function AddProductTab() {
   const [listings, setListings] = useState([]);
   const [photoPreview, setPhotoPreview] = useState(null);
 
-  // preview of the chosen photo before it is uploaded
   useEffect(() => {
     if (!form.photo) {
       setPhotoPreview(null);
@@ -47,7 +41,6 @@ export default function AddProductTab() {
     api.get('/api/devices').then(setDevices).catch(() => {});
   }, []);
 
-  // search listings while the admin types (short pause so not every key press calls the API)
   useEffect(() => {
     const text = listingSearch.trim();
     if (text.length < 2) {
@@ -86,7 +79,6 @@ export default function AddProductTab() {
       });
       let photoFailed = null;
       if (form.photo) {
-        // the product exists now; its photo is uploaded as a second step
         await api.upload(`/api/admin/products/${product.id}/image`, form.photo).catch((e) => {
           photoFailed = e.message;
         });

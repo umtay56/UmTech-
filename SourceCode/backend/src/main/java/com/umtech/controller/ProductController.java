@@ -16,7 +16,6 @@ import java.time.Duration;
 @RestController
 @RequestMapping("/api/products")
 public class ProductController {
-
     private final ProductService productService;
     private final ProductImageService productImageService;
 
@@ -25,7 +24,6 @@ public class ProductController {
         this.productImageService = productImageService;
     }
 
-    /** GET /api/products?categoryId=2&deviceId=40&q=battery&page=0&size=20 */
     @GetMapping
     public PageResponse<ProductSummaryDto> search(@RequestParam(required = false) Long categoryId,
                                                   @RequestParam(required = false) Long deviceId,
@@ -40,10 +38,6 @@ public class ProductController {
         return productService.findById(id);
     }
 
-    /**
-     * GET /api/products/{id}/image: the uploaded photo. The URL changes (?v=...) on every upload,
-     * so browsers may keep it in their cache for a long time.
-     */
     @GetMapping("/{id}/image")
     public ResponseEntity<byte[]> image(@PathVariable Long id) {
         ProductImageFile image = productImageService.find(id);

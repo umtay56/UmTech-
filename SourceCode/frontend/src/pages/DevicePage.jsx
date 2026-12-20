@@ -13,10 +13,9 @@ import { api, query } from '../api/client';
 import { deviceKind, loadDevices, setMyDevice } from '../utils/devices';
 import { BLUE, NAVY } from '../theme';
 
-/** Everything for one model: its spare parts first, then accessories made for it. */
 export default function DevicePage() {
   const { id } = useParams();
-  const [device, setDevice] = useState(undefined); // undefined = loading, null = not found
+  const [device, setDevice] = useState(undefined);
   const [parts, setParts] = useState(null);
   const [accessories, setAccessories] = useState(null);
   const [error, setError] = useState(null);

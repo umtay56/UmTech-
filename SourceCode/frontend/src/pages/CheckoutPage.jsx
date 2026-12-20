@@ -12,11 +12,6 @@ import { useCart } from '../context/CartContext';
 import { useNotify } from '../context/NotificationContext';
 import { formatPrice } from '../utils/format';
 
-/**
- * Checkout. Payment is simulated: no card details are asked for or sent.
- * Only product ids, quantities and the address go to the backend, which checks stock
- * and calculates the total from database prices.
- */
 export default function CheckoutPage() {
   const { profile, updateMyProfile } = useAuth();
   const { items, total, clear } = useCart();

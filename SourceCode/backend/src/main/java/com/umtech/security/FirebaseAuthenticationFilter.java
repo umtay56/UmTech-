@@ -19,13 +19,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Runs once per request. Reads "Authorization: Bearer <Firebase ID token>",
- * verifies it, loads the role from the users table and stores the user in the security context.
- * Requests without a valid token stay anonymous; SecurityConfig decides what they may access.
- */
 public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
-
     private static final Logger log = LoggerFactory.getLogger(FirebaseAuthenticationFilter.class);
     private static final String BEARER = "Bearer ";
 
@@ -56,7 +50,7 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
     private void authenticate(FirebaseToken token, HttpServletRequest request) {
         Optional<User> dbUser = userRepository.findByFirebaseUid(token.getUid());
         if (dbUser.isPresent() && !dbUser.get().isActive()) {
-            return; // disabled accounts stay anonymous
+            return;
         }
         AuthenticatedUser principal = dbUser
                 .map(u -> new AuthenticatedUser(token.getUid(), token.getEmail(), token.getName(), u.getId(), u.getRole()))

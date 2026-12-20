@@ -5,10 +5,6 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.util.List;
 
-/**
- * Admin "Add product" form. With groupId the product becomes a new option of an existing
- * listing (optionName is then required, e.g. "Green" or "Galaxy A57"); without it, it gets its own listing.
- */
 public record ProductCreateRequest(
         @NotBlank @Size(max = 40) String sku,
         @NotBlank @Size(max = 200) String name,

@@ -1,7 +1,6 @@
 import { Box, Paper, Typography } from '@mui/material';
 import photo from '../assets/photos/phone-earbuds.jpg';
 
-/** Sign in / create account: the form on the left, a calm product photo on the right (desktop only). */
 export default function AuthLayout({ children }) {
   return (
     <Paper variant="outlined" sx={{

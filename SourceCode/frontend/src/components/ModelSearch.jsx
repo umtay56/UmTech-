@@ -4,7 +4,6 @@ import { Autocomplete, InputAdornment, TextField } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import { compareModels, compareSeries, loadDevices, setMyDevice } from '../utils/devices';
 
-/** Type a model name or code and jump to that model's page. */
 export default function ModelSearch({ label = 'Your Samsung model', dark = false, size = 'medium' }) {
   const navigate = useNavigate();
   const [devices, setDevices] = useState([]);
@@ -46,7 +45,6 @@ export default function ModelSearch({ label = 'Your Samsung model', dark = false
           {...params}
           placeholder={label}
           sx={dark ? { '& .MuiOutlinedInput-root': { bgcolor: 'white', borderRadius: 2 } } : undefined}
-          // MUI 9 passes the input wiring in params.slotProps; only add to it
           slotProps={{
             ...params.slotProps,
             htmlInput: { ...params.slotProps.htmlInput, 'aria-label': label },

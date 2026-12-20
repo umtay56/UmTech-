@@ -17,17 +17,13 @@ import { formatDateTime, formatPrice } from '../../utils/format';
 
 const LOW_STOCK = 5;
 
-/**
- * Admin tab "Products & stock": find products, edit price and details, hide/show them in the shop
- * and change their stock. Every stock change is saved in the stock history.
- */
 export default function StockTab() {
   const notify = useNotify();
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
   const [categoryId, setCategoryId] = useState('');
-  const [visibility, setVisibility] = useState(''); // '' = all, 'true' = in shop, 'false' = hidden
+  const [visibility, setVisibility] = useState('');
   const [lowOnly, setLowOnly] = useState(false);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
@@ -41,7 +37,6 @@ export default function StockTab() {
     api.get('/api/categories').then(setCategories).catch(() => {});
   }, []);
 
-  // wait until the admin stops typing before searching
   useEffect(() => {
     const timer = setTimeout(() => {
       setQ(search.trim());
@@ -62,7 +57,6 @@ export default function StockTab() {
 
   useEffect(load, [load]);
 
-  /** One-click hide / show. Products are never deleted because past orders still point to them. */
   const toggleActive = async (product) => {
     try {
       await api.patch(`/api/admin/products/${product.id}/active`, { active: !product.active });

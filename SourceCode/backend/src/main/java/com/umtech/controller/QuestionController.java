@@ -11,13 +11,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/**
- * Product Q&A. Reading questions is public (GET /api/products/**);
- * asking needs a registered user (SecurityConfig: /api/** requires CUSTOMER or ADMIN).
- */
 @RestController
 public class QuestionController {
-
     private final QuestionService questionService;
 
     public QuestionController(QuestionService questionService) {

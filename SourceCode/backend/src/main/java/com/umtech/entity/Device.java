@@ -2,11 +2,9 @@ package com.umtech.entity;
 
 import jakarta.persistence.*;
 
-/** A Samsung model, used by the "Find Your Device" feature. */
 @Entity
 @Table(name = "devices")
 public class Device {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

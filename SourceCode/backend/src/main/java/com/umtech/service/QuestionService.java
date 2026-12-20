@@ -20,11 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Customers ask questions about products; admins answer them. */
 @Service
 public class QuestionService {
-
-    /** Filter for the admin "Messages" tab. */
     public enum Filter { UNANSWERED, ANSWERED, ALL }
 
     private final ProductQuestionRepository questionRepository;
@@ -67,7 +64,6 @@ public class QuestionService {
 
     @Transactional(readOnly = true)
     public PageResponse<QuestionDto> findForAdmin(Filter filter, int page, int size) {
-        // Unanswered: oldest first (first come, first served). Otherwise newest first.
         Sort sort = filter == Filter.UNANSWERED
                 ? Sort.by("createdAt", "id")
                 : Sort.by(Sort.Direction.DESC, "createdAt", "id");
@@ -80,7 +76,6 @@ public class QuestionService {
         return PageResponse.from(result.map(QuestionDto::from));
     }
 
-    /** Saves the answer. Answering again replaces the earlier answer. */
     @Transactional
     public QuestionDto answer(AuthenticatedUser admin, Long questionId, AnswerRequest request) {
         ProductQuestion question = questionRepository.findById(questionId)

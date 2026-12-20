@@ -12,10 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.HashSet;
 import java.util.List;
 
-/** Admin panel: add / edit products and change stock. */
 @Service
 public class AdminProductService {
-
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final DeviceRepository deviceRepository;
@@ -81,7 +79,6 @@ public class AdminProductService {
         }
         ProductGroup group = product.getGroup();
         if (group != null && group.getOptionType() == OptionType.NONE) {
-            // a single-product listing simply follows its product
             group.setName(product.getName());
             group.setCategory(product.getCategory());
         } else if (request.optionName() != null && !request.optionName().isBlank()) {
@@ -90,10 +87,6 @@ public class AdminProductService {
         return ProductDetailDto.from(product);
     }
 
-    /**
-     * Hides a product from the shop or shows it again.
-     * Products are never deleted, because past orders still point to them.
-     */
     @Transactional
     public ProductSummaryDto setActive(Long productId, boolean active) {
         Product product = productRepository.findById(productId)
@@ -102,7 +95,6 @@ public class AdminProductService {
         return ProductSummaryDto.from(product);
     }
 
-    /** Admin "Stock" tab. ORDER movements are created only by checkout. */
     @Transactional
     public StockMovementDto changeStock(AuthenticatedUser admin, Long productId, StockUpdateRequest request) {
         Product product = productRepository.findByIdForUpdate(productId)
@@ -133,17 +125,12 @@ public class AdminProductService {
                 .map(StockMovementDto::from).toList();
     }
 
-    /** Admin "add to an existing listing" search. */
     @Transactional(readOnly = true)
     public List<ProductGroupDto> searchListings(String text) {
         return productGroupRepository.findTop20ByNameContainingIgnoreCaseOrderByName(text == null ? "" : text.trim())
                 .stream().map(ProductGroupDto::from).toList();
     }
 
-    /**
-     * Without a listing the product gets its own. With one, it becomes a new option of it;
-     * a single-product listing then turns into a color/version listing.
-     */
     private void assignListing(Product product, Long groupId, String optionName) {
         if (groupId == null) {
             ProductGroup group = new ProductGroup();

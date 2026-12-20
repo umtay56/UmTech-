@@ -22,10 +22,8 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Turns every exception into the same JSON ErrorResponse with the right HTTP status. */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler({ResourceNotFoundException.class, NoResourceFoundException.class})
@@ -40,13 +38,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, message, req);
     }
 
-    /** Upload bigger than spring.servlet.multipart.max-file-size. */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleTooLarge(MaxUploadSizeExceededException ex, HttpServletRequest req) {
         return build(HttpStatus.BAD_REQUEST, "The photo is too large (max 2 MB).", req);
     }
 
-    /** Multipart request without the "file" field. */
     @ExceptionHandler({MissingServletRequestPartException.class, MissingServletRequestParameterException.class,
             MultipartException.class})
     public ResponseEntity<ErrorResponse> handleMissingFile(Exception ex, HttpServletRequest req) {

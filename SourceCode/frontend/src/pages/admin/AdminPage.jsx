@@ -16,7 +16,6 @@ import { api } from '../../api/client';
 
 const TABS = ['overview', 'add-product', 'stock', 'messages', 'orders'];
 
-/** Admin panel. The selected tab is kept in the URL (?tab=stock) so refresh keeps it. */
 export default function AdminPage() {
   const [params, setParams] = useSearchParams();
   const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'overview';

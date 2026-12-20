@@ -1,9 +1,3 @@
--- =====================================================================
--- UmTech - Samsung Spare Parts & Accessories E-Commerce
--- Database schema (PostgreSQL)
--- Run order: 1) schema.sql  2) seed_data.sql
--- =====================================================================
-
 DROP TABLE IF EXISTS favorites              CASCADE;
 DROP TABLE IF EXISTS product_images         CASCADE;
 DROP TABLE IF EXISTS stock_movements        CASCADE;
@@ -17,10 +11,6 @@ DROP TABLE IF EXISTS devices                CASCADE;
 DROP TABLE IF EXISTS categories             CASCADE;
 DROP TABLE IF EXISTS users                  CASCADE;
 
--- ---------------------------------------------------------------------
--- 1. users
--- Firebase verifies the identity; PostgreSQL keeps the profile and role.
--- ---------------------------------------------------------------------
 CREATE TABLE users (
     id            BIGSERIAL PRIMARY KEY,
     firebase_uid  VARCHAR(128) NOT NULL UNIQUE,
@@ -34,10 +24,6 @@ CREATE TABLE users (
     created_at    TIMESTAMP    NOT NULL DEFAULT NOW()
 );
 
--- ---------------------------------------------------------------------
--- 2. categories
--- product_type separates spare parts from accessories.
--- ---------------------------------------------------------------------
 CREATE TABLE categories (
     id            BIGSERIAL PRIMARY KEY,
     name          VARCHAR(100) NOT NULL UNIQUE,
@@ -47,9 +33,6 @@ CREATE TABLE categories (
                   CHECK (product_type IN ('SPARE_PART', 'ACCESSORY'))
 );
 
--- ---------------------------------------------------------------------
--- 3. devices (Samsung models used by "Find Your Device")
--- ---------------------------------------------------------------------
 CREATE TABLE devices (
     id          BIGSERIAL PRIMARY KEY,
     model_name  VARCHAR(120) NOT NULL UNIQUE,
@@ -58,13 +41,6 @@ CREATE TABLE devices (
 );
 CREATE INDEX idx_devices_series ON devices(series);
 
--- ---------------------------------------------------------------------
--- 4a. product_groups (one listing in the shop)
--- A listing shows several products as options, like shoe sizes:
---   option_type COLOR  : "Galaxy A54 Back Cover" in Black / White / Green
---   option_type DEVICE : "Clear Case" for Galaxy A54 / A55 / S25 ...
---   option_type NONE   : a listing with a single product
--- ---------------------------------------------------------------------
 CREATE TABLE product_groups (
     id           BIGSERIAL PRIMARY KEY,
     name         VARCHAR(200) NOT NULL,
@@ -74,10 +50,6 @@ CREATE TABLE product_groups (
 );
 CREATE INDEX idx_product_groups_category ON product_groups(category_id);
 
--- ---------------------------------------------------------------------
--- 4b. products (one row per stock code / SKU; price and stock live here)
--- group_id is filled for every product by the seed data and the admin panel.
--- ---------------------------------------------------------------------
 CREATE TABLE products (
     id              BIGSERIAL PRIMARY KEY,
     sku             VARCHAR(40)  NOT NULL UNIQUE,
@@ -98,12 +70,6 @@ CREATE INDEX idx_products_category ON products(category_id);
 CREATE INDEX idx_products_active   ON products(active);
 CREATE INDEX idx_products_group    ON products(group_id);
 
--- ---------------------------------------------------------------------
--- 4c. product_images
--- Photos uploaded from the admin panel are stored in the database
--- (one photo per product). products.image_url then points to
--- /api/products/{id}/image. Products without a photo show a drawing.
--- ---------------------------------------------------------------------
 CREATE TABLE product_images (
     product_id    BIGINT       PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
     content_type  VARCHAR(30)  NOT NULL CHECK (content_type IN ('image/jpeg','image/png','image/webp')),
@@ -111,11 +77,6 @@ CREATE TABLE product_images (
     updated_at    TIMESTAMP    NOT NULL DEFAULT NOW()
 );
 
--- ---------------------------------------------------------------------
--- 5. product_compatibilities
--- One part (SKU) can fit several models (e.g. the same battery).
--- Accessories are universal, so they have no rows here.
--- ---------------------------------------------------------------------
 CREATE TABLE product_compatibilities (
     product_id  BIGINT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     device_id   BIGINT NOT NULL REFERENCES devices(id)  ON DELETE CASCADE,
@@ -123,10 +84,6 @@ CREATE TABLE product_compatibilities (
 );
 CREATE INDEX idx_compat_device ON product_compatibilities(device_id);
 
--- ---------------------------------------------------------------------
--- 6. orders
--- Payment is simulated, so only the result is stored.
--- ---------------------------------------------------------------------
 CREATE TABLE orders (
     id                BIGSERIAL PRIMARY KEY,
     order_number      VARCHAR(30)  NOT NULL UNIQUE,
@@ -141,11 +98,6 @@ CREATE TABLE orders (
 );
 CREATE INDEX idx_orders_user ON orders(user_id);
 
--- ---------------------------------------------------------------------
--- 7. order_items
--- Name and price are copied at purchase time so old orders never change
--- when the product price changes later.
--- ---------------------------------------------------------------------
 CREATE TABLE order_items (
     id            BIGSERIAL PRIMARY KEY,
     order_id      BIGINT       NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
@@ -157,9 +109,6 @@ CREATE TABLE order_items (
 );
 CREATE INDEX idx_order_items_order ON order_items(order_id);
 
--- ---------------------------------------------------------------------
--- 8. product_questions (customer asks, admin answers)
--- ---------------------------------------------------------------------
 CREATE TABLE product_questions (
     id           BIGSERIAL PRIMARY KEY,
     product_id   BIGINT       NOT NULL REFERENCES products(id) ON DELETE CASCADE,
@@ -172,11 +121,6 @@ CREATE TABLE product_questions (
 );
 CREATE INDEX idx_questions_product ON product_questions(product_id);
 
--- ---------------------------------------------------------------------
--- 9. stock_movements (stock history is never deleted)
--- performed_by is NULL for system actions (seed data, customer orders
--- can also reference the customer).
--- ---------------------------------------------------------------------
 CREATE TABLE stock_movements (
     id              BIGSERIAL PRIMARY KEY,
     product_id      BIGINT      NOT NULL REFERENCES products(id),
@@ -191,11 +135,6 @@ CREATE TABLE stock_movements (
 );
 CREATE INDEX idx_stock_movements_product ON stock_movements(product_id);
 
--- ---------------------------------------------------------------------
--- 10. favorites (products a customer saved with the heart button)
--- A product can be saved only once per user. Removing a product from
--- favorites deletes the row; deleting a user or product removes it too.
--- ---------------------------------------------------------------------
 CREATE TABLE favorites (
     id          BIGSERIAL PRIMARY KEY,
     user_id     BIGINT    NOT NULL REFERENCES users(id) ON DELETE CASCADE,

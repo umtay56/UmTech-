@@ -5,11 +5,9 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
-/** A product the user saved with the heart button. One row per user and product. */
 @Entity
 @Table(name = "favorites")
 public class Favorite {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

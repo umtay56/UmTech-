@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { Box, Typography } from '@mui/material';
 
-/** Page heading that also sets the browser tab title. */
 export default function PageTitle({ title, subtitle, action, sx }) {
   useEffect(() => {
     document.title = `${title} | UmTech`;

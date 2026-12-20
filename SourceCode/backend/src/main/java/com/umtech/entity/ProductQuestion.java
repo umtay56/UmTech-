@@ -5,11 +5,9 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
-/** A customer asks a question about a product; an admin answers it. */
 @Entity
 @Table(name = "product_questions")
 public class ProductQuestion {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

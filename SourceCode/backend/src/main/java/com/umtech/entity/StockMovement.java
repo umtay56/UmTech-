@@ -5,11 +5,9 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
-/** Stock history. Rows are only added, never changed or deleted. */
 @Entity
 @Table(name = "stock_movements")
 public class StockMovement {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -34,7 +32,6 @@ public class StockMovement {
     @Column(length = 300)
     private String reason;
 
-    /** NULL for system actions such as seed data. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "performed_by")
     private User performedBy;

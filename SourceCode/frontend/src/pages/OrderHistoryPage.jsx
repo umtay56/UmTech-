@@ -12,7 +12,6 @@ import PageTitle from '../components/PageTitle';
 import { api } from '../api/client';
 import { formatDateTime, formatPrice, ORDER_STATUS } from '../utils/format';
 
-/** Transaction history: every past purchase with date, status and the items bought. */
 export default function OrderHistoryPage() {
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState(null);
@@ -122,7 +121,6 @@ function OrderAccordion({ order, defaultExpanded }) {
   );
 }
 
-// The way an order moves forward; CANCELLED is shown as a note instead of a step.
 const STEPS = [
   { status: 'PENDING', label: 'Placed' },
   { status: 'CONFIRMED', label: 'Confirmed' },
@@ -130,7 +128,6 @@ const STEPS = [
   { status: 'DELIVERED', label: 'Delivered' },
 ];
 
-/** Where the order is now: steps reached so far are ticked, the next one is highlighted. */
 function OrderProgress({ status }) {
   if (status === 'CANCELLED') {
     return (

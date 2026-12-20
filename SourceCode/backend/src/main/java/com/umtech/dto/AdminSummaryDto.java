@@ -6,7 +6,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
-/** Numbers for the first screen of the admin panel. */
 public record AdminSummaryDto(BigDecimal revenue,
                               long orderCount,
                               long openOrders,

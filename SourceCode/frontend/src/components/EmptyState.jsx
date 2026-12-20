@@ -1,6 +1,5 @@
 import { Box, Typography } from '@mui/material';
 
-/** Friendly message for empty lists, with an optional action button. */
 export default function EmptyState({ icon: Icon, title, text, action }) {
   return (
     <Box sx={{ textAlign: 'center', py: 8, px: 2 }}>

@@ -8,11 +8,9 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
-/** One row per stock code (SKU). Price and stock live here; the listing it is shown in is its group. */
 @Entity
 @Table(name = "products")
 public class Product {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -30,12 +28,10 @@ public class Product {
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
 
-    /** The listing this product is shown in; every product has one. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "group_id")
     private ProductGroup group;
 
-    /** What makes this product different inside its listing, e.g. "Black" or "Galaxy A54". */
     @Column(name = "option_name", length = 120)
     private String optionName;
 
@@ -61,7 +57,6 @@ public class Product {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    /** Devices this part fits. Accessories are universal and have none. */
     @ManyToMany
     @JoinTable(name = "product_compatibilities",
             joinColumns = @JoinColumn(name = "product_id"),

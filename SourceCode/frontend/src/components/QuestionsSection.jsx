@@ -8,7 +8,6 @@ import { useAuth } from '../context/AuthContext';
 import { useNotify } from '../context/NotificationContext';
 import { formatDate } from '../utils/format';
 
-/** Product page Q&A: everyone can read, signed-in customers can ask, admins answer in the admin panel. */
 export default function QuestionsSection({ productId }) {
   const { isLoggedIn } = useAuth();
   const notify = useNotify();
@@ -91,7 +90,6 @@ export default function QuestionsSection({ productId }) {
   );
 }
 
-/** One question with its answer. Also used on the "My questions" page. */
 export function QuestionItem({ question, showProduct = false }) {
   return (
     <Paper variant="outlined" sx={{ p: 2 }}>

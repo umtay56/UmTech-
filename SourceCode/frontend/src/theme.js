@@ -1,6 +1,5 @@
 import { createTheme } from '@mui/material/styles';
 
-// Colors taken from the UmTech logo.
 export const NAVY = '#0B1F5C';
 export const BLUE = '#0A3D9C';
 
@@ -23,7 +22,6 @@ const theme = createTheme({
     button: { textTransform: 'none', fontWeight: 600 },
   },
   components: {
-    // Page background: a very light dot grid with two soft blue glows, drawn with CSS only.
     MuiCssBaseline: {
       styleOverrides: {
         body: {

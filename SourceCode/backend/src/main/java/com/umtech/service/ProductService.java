@@ -27,11 +27,9 @@ import java.util.stream.Collectors;
 
 import static com.umtech.repository.ProductSpecifications.*;
 
-/** Read-only catalog queries, used by the shop and by the admin product list. */
 @Service
 @Transactional(readOnly = true)
 public class ProductService {
-
     private static final int MAX_PAGE_SIZE = 100;
 
     private final ProductRepository productRepository;
@@ -40,27 +38,16 @@ public class ProductService {
         this.productRepository = productRepository;
     }
 
-    /** Shop catalog: only active products. Every filter is optional and they are combined with AND. */
     public PageResponse<ProductSummaryDto> search(Long categoryId, Long deviceId, String text, int page, int size) {
         return search(isActive(), categoryId, deviceId, text, null, page, size);
     }
 
-    /**
-     * Admin list: shows hidden products too. maxStock finds low-stock items;
-     * active filters by visibility (null = both).
-     */
     public PageResponse<ProductSummaryDto> searchForAdmin(Long categoryId, String text, Integer maxStock,
                                                           Boolean active, int page, int size) {
         Specification<Product> base = active == null ? all() : hasActive(active);
         return search(base, categoryId, null, text, maxStock, page, size);
     }
 
-    /**
-     * Shop catalog as cards: products of the same listing (e.g. one back cover in three colors,
-     * or one case for every model) are shown as one card. Filters work on the products,
-     * so on the Galaxy A54 page the "Clear Case" card opens the A54 case.
-     * About 2,600 products in total, so grouping and paging in memory is fast enough.
-     */
     public PageResponse<CatalogCardDto> catalog(CatalogQuery q, int page, int size) {
         Specification<Product> spec = isActive();
         if (q.categoryId() != null) {
@@ -112,7 +99,6 @@ public class ProductService {
         };
     }
 
-    /** Product page, with the other options of the same listing (colors or devices). */
     public ProductDetailDto findById(Long id) {
         Product product = productRepository.findWithDetailsById(id)
                 .filter(Product::isActive)

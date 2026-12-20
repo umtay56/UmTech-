@@ -16,7 +16,6 @@ import ElectricalServicesIcon from '@mui/icons-material/ElectricalServices';
 import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
 import { apiUrl } from '../api/client';
 
-/** Small icons for menus and category lists. */
 export const CATEGORY_ICONS = {
   1: SmartphoneIcon,
   2: BatteryChargingFullIcon,
@@ -34,8 +33,6 @@ export const CATEGORY_ICONS = {
   14: SellOutlinedIcon,
 };
 
-// Color words used in option names ("Black (Alternative)", "Pink Gold", "Navy") -> paint.
-// Longer names first, so "pink gold" wins over "pink" and "gold".
 const COLORS = [
   ['pink gold', '#E9C3B2'], ['rose gold', '#E9C3B2'], ['graphite', '#4B5058'], ['titanium', '#A7A39B'],
   ['lavender', '#B7A8E8'], ['violet', '#9A86D6'], ['purple', '#8B6FCB'], ['navy', '#1F3A7A'],
@@ -46,7 +43,6 @@ const COLORS = [
   ['bronze', '#B27C50'],
 ];
 
-/** Finds a color word in the text; returns the fallback when there is none. */
 export function paintFor(text, fallback) {
   const lower = (text ?? '').toLowerCase();
   const hit = COLORS.find(([word]) => lower.includes(word));
@@ -58,15 +54,10 @@ function isLight(fill) {
   return ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 > 200;
 }
 
-/** Light colors need a darker outline to stay visible on the light background. */
 function outlineFor(fill) {
   return isLight(fill) ? '#AEB6C6' : 'rgba(0,0,0,0.25)';
 }
 
-/**
- * Product picture. An uploaded photo is shown when there is one; otherwise a simple
- * drawing of the product type, painted in the product's color (e.g. a white back cover).
- */
 export default function ProductImage({ imageUrl, categoryId, name, color, height = 160 }) {
   if (imageUrl) {
     return (
@@ -119,13 +110,10 @@ function Drawing({ categoryId, text }) {
   );
 }
 
-// ---------------------------------------------------------------- spare parts
-
 function Screen({ text, shine, glass }) {
   const frame = paintFor(text, '#1E2128');
   return (
     <g>
-      {/* flex cable leaving the panel */}
       <path d="M128 112 h22 v26 h-14" fill="none" stroke="#E2A23B" strokeWidth="7" strokeLinejoin="round" />
       <rect x="132" y="133" width="12" height="9" rx="1.5" fill="#B87D22" />
       <rect x="66" y="12" width="68" height="132" rx="12" fill={frame} stroke={outlineFor(frame)} />
@@ -186,8 +174,6 @@ function Frame({ text }) {
     </g>
   );
 }
-
-// ---------------------------------------------------------------- accessories
 
 function Adapter({ text, shine, x = 0, y = 0, scale = 1 }) {
   const body = paintFor(text, '#F5F6F8');
@@ -384,11 +370,6 @@ function CarCharger({ text, shine, x = 0, y = 0, scale = 1 }) {
   );
 }
 
-/**
- * A kit shows what is inside, read from its name:
- * "25W + 45W Adapters" -> two adapters, "Power Bank" -> a power bank, "Car Charger" -> a car charger.
- * Every kit also has a cable, drawn behind the other items.
- */
 function ChargingKit({ text, shine }) {
   const color = paintFor(text, '#F5F6F8') === '#24272E' ? 'black' : 'white';
   const watts = [...text.matchAll(/(\d+)\s?w\b/g)].map((m) => `${color} ${m[1]}w`);
@@ -405,7 +386,6 @@ function ChargingKit({ text, shine }) {
       </g>
     );
   }
-  // two items side by side, each scaled around the drawing center (100, 80)
   const scale = 0.62;
   return (
     <g>
@@ -418,7 +398,6 @@ function ChargingKit({ text, shine }) {
   );
 }
 
-/** Galaxy SmartTag2: a long rounded tag with a key-ring hole; the 4 pack shows two black and two white. */
 function SmartTag({ text, shine }) {
   const tag = (body, x, y, scale) => (
     <g key={`${x}${y}`} transform={`translate(${x} ${y}) scale(${scale})`}>

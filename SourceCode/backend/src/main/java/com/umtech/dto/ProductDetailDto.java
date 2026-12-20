@@ -8,17 +8,11 @@ import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Full product data for the product page: the devices the part fits, and the other
- * options of its listing so the customer can switch color or model on the same page.
- */
 public record ProductDetailDto(Long id, String sku, String name, String description, CategoryDto category,
                                String color, String variant, BigDecimal price, int stockQuantity,
                                String imageUrl, boolean active, List<DeviceDto> compatibleDevices,
                                Long groupId, String groupName, OptionType optionType, String optionName,
                                List<ProductOptionDto> options) {
-
-    /** Without the other options (admin forms). */
     public static ProductDetailDto from(Product p) {
         return from(p, List.of());
     }

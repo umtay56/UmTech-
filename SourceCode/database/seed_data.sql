@@ -1,11 +1,3 @@
--- =====================================================================
--- UmTech seed data
--- Source: Son_Kullanici_2026_TEMMUZ.xlsx (prices valid from 01.07.2026, VAT included)
--- Spare parts come from the Excel file; stock quantities are random demo values.
--- Accessories (UT-ACC/UT-KIT, Turkish retail price level) and generated parts (UT-SCR/BAT/BCV/FRM, cases and
--- protectors) are UmTech demo products; see "CATALOG CLEAN-UP AND COMPLETION" below.
--- Run AFTER schema.sql
--- =====================================================================
 SET client_encoding = 'UTF8';
 BEGIN;
 INSERT INTO categories (id, name, slug, description, product_type) VALUES
@@ -2529,51 +2521,37 @@ INSERT INTO product_compatibilities (product_id, device_id) VALUES
 SELECT setval(pg_get_serial_sequence('categories','id'), (SELECT MAX(id) FROM categories));
 SELECT setval(pg_get_serial_sequence('devices','id'), (SELECT MAX(id) FROM devices));
 SELECT setval(pg_get_serial_sequence('products','id'), (SELECT MAX(id) FROM products));
--- =====================================================================
--- CATALOG CLEAN-UP AND COMPLETION (UmTech additions, not from the Excel file)
--- 1. Merge devices that appear more than once in the Excel file under
---    different spellings (e.g. "Galaxy A520" = "Galaxy A5 2017" = "Galaxy A5 (2017)").
--- 2. Give every device all four spare parts: screen, battery, back cover, frame.
---    Missing parts get UT-xxx SKUs and are priced from the Excel data itself.
--- 3. Accessories: more chargers and cables, charging kits (bundles),
---    cases and screen protectors for every device.
--- 4. Listings: products that differ only by color or by device are shown
---    as one listing with options (product_groups).
--- =====================================================================
 
--- ---------------------------------------------------------------------
--- 1a. Duplicate devices: the duplicate's product links move to the kept device
--- ---------------------------------------------------------------------
 CREATE TEMP TABLE device_merge (dup_id BIGINT PRIMARY KEY, keep_id BIGINT NOT NULL) ON COMMIT DROP;
 INSERT INTO device_merge (dup_id, keep_id) VALUES
-(8, 9),                                  -- Galaxy A042 -> Galaxy A04e (SM-A042)
-(37, 35),                                -- Galaxy A3 2016 -> Galaxy A3 (2016)
-(38, 36), (43, 36),                      -- Galaxy A3 2017, A320 -> Galaxy A3 (2017)
-(52, 49),                                -- Galaxy A5 2015 -> Galaxy A5 (2015)
-(53, 50), (58, 50),                      -- Galaxy A5 2016, A510 -> Galaxy A5 (2016)
-(54, 51), (60, 51),                      -- Galaxy A5 2017, A520 -> Galaxy A5 (2017)
-(55, 88), (90, 88),                      -- Galaxy A5 2018 (sold as A8 2018), A8 2018 -> Galaxy A8 (2018)
-(67, 69),                                -- Galaxy A6 2018 -> Galaxy A600 = Galaxy A6 (2018)
-(73, 70),                                -- Galaxy A7 2015 -> Galaxy A7 (2015)
-(74, 71), (79, 71),                      -- Galaxy A7 2016, A710 -> Galaxy A7 (2016)
-(75, 72), (81, 72),                      -- Galaxy A7 2017, A720 -> Galaxy A7 (2017)
-(76, 82), (84, 82),                      -- Galaxy A7 2018, A750 -> Galaxy A72018 = Galaxy A7 (2018)
-(85, 86), (93, 86),                      -- Galaxy A8, A800 -> Galaxy A8 (2015)
-(89, 87), (94, 87),                      -- Galaxy A8 2016, A810 -> Galaxy A8 (2016)
-(95, 97), (96, 97),                      -- Galaxy A9, A9 2018 -> Galaxy A920 = Galaxy A9 (2018)
-(104, 105),                              -- Galaxy J2 -> Galaxy J2 (2015)
-(107, 108),                              -- Galaxy J3 -> Galaxy J3 (2016)
-(114, 112), (115, 113),                  -- Galaxy J5 2015 / 2016
-(118, 119),                              -- Galaxy J6 -> Galaxy J600 = Galaxy J6
-(123, 121), (124, 122),                  -- Galaxy J7 2015 / 2016
-(131, 130),                              -- Galaxy J810 -> Galaxy J8
-(164, 156),                              -- Galaxy Note20 Ultra -> Galaxy Note 20 Ultra
-(167, 168),                              -- Galaxy On7 -> Galaxy On7 (2015)
-(171, 241),                              -- Glaxy Fold (typo) -> Galaxy Fold
-(176, 173),                              -- Galaxy S10e -> Galaxy S10 E = Galaxy S10e
-(181, 179),                              -- Galaxy S20+ -> Galaxy S20 Plus
-(218, 217),                              -- Galaxy S8 Pluss (typo) -> Galaxy S8 Plus
-(240, 234);                              -- Galaxy Z Flip3 -> Galaxy Z Flip 3
+(8, 9),
+(37, 35),
+(38, 36), (43, 36),
+(52, 49),
+(53, 50), (58, 50),
+(54, 51), (60, 51),
+(55, 88), (90, 88),
+(67, 69),
+(73, 70),
+(74, 71), (79, 71),
+(75, 72), (81, 72),
+(76, 82), (84, 82),
+(85, 86), (93, 86),
+(89, 87), (94, 87),
+(95, 97), (96, 97),
+(104, 105),
+(107, 108),
+(114, 112), (115, 113),
+(118, 119),
+(123, 121), (124, 122),
+(131, 130),
+(164, 156),
+(167, 168),
+(171, 241),
+(176, 173),
+(181, 179),
+(218, 217),
+(240, 234);
 
 INSERT INTO product_compatibilities (product_id, device_id)
 SELECT pc.product_id, m.keep_id
@@ -2581,11 +2559,8 @@ FROM product_compatibilities pc
 JOIN device_merge m ON m.dup_id = pc.device_id
 ON CONFLICT DO NOTHING;
 
-DELETE FROM devices WHERE id IN (SELECT dup_id FROM device_merge);   -- old links go with ON DELETE CASCADE
+DELETE FROM devices WHERE id IN (SELECT dup_id FROM device_merge);
 
--- ---------------------------------------------------------------------
--- 1b. One spelling per device: "Galaxy A5 (2017)", "Plus" instead of "+", fixed model codes
--- ---------------------------------------------------------------------
 UPDATE devices d
 SET model_name = v.new_name,
     model_code = COALESCE(v.new_code, d.model_code)
@@ -2613,8 +2588,6 @@ FROM (VALUES
 ) AS v(id, new_name, new_code)
 WHERE d.id = v.id;
 
--- Same spellings inside product names and descriptions (regular expressions;
--- the look-ahead stops "Galaxy A5 2015" from matching inside longer names)
 CREATE TEMP TABLE name_fix (pattern TEXT NOT NULL, replacement TEXT NOT NULL) ON COMMIT DROP;
 INSERT INTO name_fix (pattern, replacement) VALUES
 ('Galaxy A02S(?![0-9A-Za-z])',      'Galaxy A02s'),
@@ -2676,21 +2649,12 @@ BEGIN
     END LOOP;
 END $$;
 
--- ---------------------------------------------------------------------
--- 2. Every device gets a screen, battery, back cover and middle frame.
---    Prices come from the Excel data:
---      screen      = the device's own cheapest screen, else the series median screen
---      battery     = median battery price of the series (batteries cost about the same)
---      back cover  = 12.5 % of the screen price (median ratio in the Excel data)
---      frame       = 11 % of the screen price (ratio of the only frames in the Excel data)
---    then +-6 % per model so prices do not look copied, rounded to ...9.90.
--- ---------------------------------------------------------------------
 CREATE TEMP TABLE part_type (
     category_id BIGINT PRIMARY KEY,
     code        TEXT    NOT NULL,
     label       TEXT    NOT NULL,
     color       TEXT,
-    ratio       NUMERIC,           -- share of the screen price
+    ratio       NUMERIC,
     min_price   NUMERIC,
     max_price   NUMERIC
 ) ON COMMIT DROP;
@@ -2760,11 +2724,6 @@ SELECT id, substring(sku FROM '[0-9]+$')::BIGINT
 FROM products
 WHERE sku ~ '^UT-(SCR|BAT|BCV|FRM)-[0-9]+$';
 
--- ---------------------------------------------------------------------
--- 3a. More accessories and a new "Charging Kits" category (bundles)
---     Accessory prices follow Turkish retail prices (December 2026) and end in ,90
---     as usual in Turkish shops; kits cost about 12-15 % less than their parts.
--- ---------------------------------------------------------------------
 INSERT INTO categories (id, name, slug, description, product_type) VALUES
 (13, 'Charging Kits', 'charging-kits', 'Adapter and cable bundles, cheaper than buying the parts one by one.', 'ACCESSORY');
 SELECT setval(pg_get_serial_sequence('categories','id'), (SELECT MAX(id) FROM categories));
@@ -2796,10 +2755,6 @@ INSERT INTO products (sku, name, description, category_id, color, variant, price
 ('UT-KIT-006', 'Car & Home Kit: 25W Adapter + 45W Car Charger + 2 Cables',
  'Contains: 25W USB-C Fast Charger, 45W Dual USB-C Car Charger and two USB-C Cables 1m. Separately ₺1,999.60, in the kit ₺1,749.90 (you save ₺249.70).', 13, 'Black', NULL, 1749.90, 14);
 
--- ---------------------------------------------------------------------
--- 3b. Cases and screen protectors for EVERY device, one listing per type:
---     the customer opens "Clear Case" and picks the model (like a shoe size)
--- ---------------------------------------------------------------------
 CREATE TEMP TABLE fit_accessory (
     code        TEXT PRIMARY KEY,
     category_id BIGINT  NOT NULL,
@@ -2838,72 +2793,8 @@ CROSS JOIN fit_accessory a;
 INSERT INTO product_compatibilities (product_id, device_id)
 SELECT id, substring(sku FROM '[0-9]+$')::BIGINT
 FROM products
-WHERE sku ~ '^UT-(TGL|HYD|CLR|SIL|ARM)-[0-9]+
--- ---------------------------------------------------------------------
--- 4. Listings (product_groups): what the shop shows as one card
--- ---------------------------------------------------------------------
--- 4a. One listing per case / protector type; the option is the device
-INSERT INTO product_groups (name, category_id, option_type)
-SELECT label, category_id, 'DEVICE' FROM fit_accessory ORDER BY category_id, label;
+WHERE sku ~ '^UT-(TGL|HYD|CLR|SIL|ARM)-[0-9]+$';
 
-UPDATE products p
-SET group_id    = g.id,
-    option_name = substring(p.name FROM ' for (.*)$')
-FROM fit_accessory a
-JOIN product_groups g ON g.name = a.label AND g.category_id = a.category_id AND g.option_type = 'DEVICE'
-WHERE p.sku ~ ('^UT-' || a.code || '-[0-9]+$');
-
--- 4b. Everything else: products whose names differ only after " - " share a listing,
---     e.g. "Galaxy A54 Back Cover - Black" and "- White" -> "Galaxy A54 Back Cover"
-CREATE TEMP TABLE product_split ON COMMIT DROP AS
-SELECT id, sku, category_id, variant,
-       COALESCE(substring(name FROM '^(.*?) - .*$'), name) AS base_name,
-       substring(name FROM '^.*? - (.*)$')                AS option_label
-FROM products
-WHERE group_id IS NULL;
-
-INSERT INTO product_groups (name, category_id, option_type)
-SELECT base_name, category_id, CASE WHEN COUNT(*) > 1 THEN 'COLOR' ELSE 'NONE' END
-FROM product_split
-GROUP BY base_name, category_id
-ORDER BY category_id, base_name;
-
-WITH labelled AS (
-    SELECT s.id, g.id AS group_id, g.option_type, s.sku,
-           COALESCE(s.option_label, s.variant, 'Standard') AS label
-    FROM product_split s
-    JOIN product_groups g ON g.name = s.base_name AND g.category_id = s.category_id AND g.option_type <> 'DEVICE'
-), unique_labels AS (
-    -- two options with the same label (e.g. two "Black" covers) get their SKU added
-    SELECT id, group_id, option_type,
-           CASE WHEN COUNT(*) OVER (PARTITION BY group_id, label) > 1 THEN label || ' · ' || sku ELSE label END AS label
-    FROM labelled
-)
-UPDATE products p
-SET group_id    = u.group_id,
-    option_name = CASE WHEN u.option_type = 'NONE' THEN NULL ELSE u.label END
-FROM unique_labels u
-WHERE p.id = u.id;
-
-SELECT setval(pg_get_serial_sequence('product_groups','id'), (SELECT MAX(id) FROM product_groups));
-
-SELECT setval(pg_get_serial_sequence('products','id'), (SELECT MAX(id) FROM products));
-
-INSERT INTO stock_movements (product_id, movement_type, quantity, previous_stock, new_stock, reason)
-SELECT id, 'STOCK_IN', stock_quantity, 0, stock_quantity, 'Initial stock (seed data)' FROM products WHERE stock_quantity > 0;
--- Admin account. The login itself lives in Firebase Authentication;
--- firebase_uid links that Firebase user to the ADMIN role here.
--- Everyone who signs up from the website gets the CUSTOMER role.
-INSERT INTO users (firebase_uid, email, full_name, role) VALUES
-('zhI2LT8iLwSz4FeSNINJF7bliTs1', 'umvtay@gmail.com', 'UmTech Admin', 'ADMIN');
-COMMIT;
-;
-
--- ---------------------------------------------------------------------
--- 3c. Galaxy SmartTag2 item trackers (original Samsung products)
---     They work with SmartThings Find on Galaxy phones only, so they fit the shop.
---     Added after the generated products so earlier product ids do not change.
--- ---------------------------------------------------------------------
 INSERT INTO categories (id, name, slug, description, product_type) VALUES
 (14, 'Smart Tags', 'smart-tags', 'Galaxy SmartTag item trackers for keys, bags and luggage.', 'ACCESSORY');
 SELECT setval(pg_get_serial_sequence('categories','id'), (SELECT MAX(id) FROM categories));
@@ -2916,10 +2807,6 @@ INSERT INTO products (sku, name, description, category_id, color, variant, price
 ('EI-T5600KWEGEU', 'Galaxy SmartTag2 4 Pack',
  'Four SmartTag2 trackers (2 black, 2 white) for the whole family. Separately ₺5,999.60, in the pack ₺4,999.90 (you save ₺999.70).', 14, 'Black', NULL, 4999.90, 10);
 
--- ---------------------------------------------------------------------
--- 4. Listings (product_groups): what the shop shows as one card
--- ---------------------------------------------------------------------
--- 4a. One listing per case / protector type; the option is the device
 INSERT INTO product_groups (name, category_id, option_type)
 SELECT label, category_id, 'DEVICE' FROM fit_accessory ORDER BY category_id, label;
 
@@ -2930,8 +2817,6 @@ FROM fit_accessory a
 JOIN product_groups g ON g.name = a.label AND g.category_id = a.category_id AND g.option_type = 'DEVICE'
 WHERE p.sku ~ ('^UT-' || a.code || '-[0-9]+$');
 
--- 4b. Everything else: products whose names differ only after " - " share a listing,
---     e.g. "Galaxy A54 Back Cover - Black" and "- White" -> "Galaxy A54 Back Cover"
 CREATE TEMP TABLE product_split ON COMMIT DROP AS
 SELECT id, sku, category_id, variant,
        COALESCE(substring(name FROM '^(.*?) - .*$'), name) AS base_name,
@@ -2951,7 +2836,6 @@ WITH labelled AS (
     FROM product_split s
     JOIN product_groups g ON g.name = s.base_name AND g.category_id = s.category_id AND g.option_type <> 'DEVICE'
 ), unique_labels AS (
-    -- two options with the same label (e.g. two "Black" covers) get their SKU added
     SELECT id, group_id, option_type,
            CASE WHEN COUNT(*) OVER (PARTITION BY group_id, label) > 1 THEN label || ' · ' || sku ELSE label END AS label
     FROM labelled
@@ -2968,9 +2852,6 @@ SELECT setval(pg_get_serial_sequence('products','id'), (SELECT MAX(id) FROM prod
 
 INSERT INTO stock_movements (product_id, movement_type, quantity, previous_stock, new_stock, reason)
 SELECT id, 'STOCK_IN', stock_quantity, 0, stock_quantity, 'Initial stock (seed data)' FROM products WHERE stock_quantity > 0;
--- Admin account. The login itself lives in Firebase Authentication;
--- firebase_uid links that Firebase user to the ADMIN role here.
--- Everyone who signs up from the website gets the CUSTOMER role.
 INSERT INTO users (firebase_uid, email, full_name, role) VALUES
 ('zhI2LT8iLwSz4FeSNINJF7bliTs1', 'umvtay@gmail.com', 'UmTech Admin', 'ADMIN');
 COMMIT;

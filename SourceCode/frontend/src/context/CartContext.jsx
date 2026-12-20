@@ -12,10 +12,6 @@ function loadCart() {
   }
 }
 
-/**
- * Shopping cart, kept in localStorage so it survives a page refresh.
- * Prices here are only for display: the backend recalculates the total from the database.
- */
 export function CartProvider({ children }) {
   const [items, setItems] = useState(loadCart);
 

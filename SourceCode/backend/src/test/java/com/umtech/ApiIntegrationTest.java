@@ -36,15 +36,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * End-to-end API tests against the local ecommdb database.
- * Each test runs in a transaction that is rolled back, so the database is left unchanged.
- * Users are injected as already-authenticated principals (no real Firebase token needed).
- */
 @SpringBootTest
 @Transactional
 class ApiIntegrationTest {
-
     @Autowired WebApplicationContext context;
     @Autowired UserRepository userRepository;
     @Autowired ProductRepository productRepository;
@@ -65,8 +59,6 @@ class ApiIntegrationTest {
                 .orElseThrow(() -> new IllegalStateException("Seed admin is missing"));
     }
 
-    // ------------------------------------------------------------------ security
-
     @Test
     void anonymousUserCanBrowseButCannotOrder() throws Exception {
         mvc.perform(get("/api/products").param("size", "1")).andExpect(status().isOk());
@@ -79,8 +71,6 @@ class ApiIntegrationTest {
         mvc.perform(get("/api/admin/products").with(as(customer))).andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/questions").with(as(customer))).andExpect(status().isForbidden());
     }
-
-    // ------------------------------------------------------------------ orders
 
     @Test
     void customerPlacesOrderStockDropsAndOrderAppearsInHistory() throws Exception {
@@ -162,8 +152,6 @@ class ApiIntegrationTest {
         assertThat(reload(product).getStockQuantity()).isEqualTo(stockBefore);
     }
 
-    // ------------------------------------------------------------------ questions
-
     @Test
     void customerAsksQuestionAndAdminAnswersIt() throws Exception {
         Product product = productWithStockAtLeast(0);
@@ -187,7 +175,6 @@ class ApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.answeredAt").isNotEmpty());
 
-        // Public product page shows the answer, no login needed
         mvc.perform(get("/api/products/" + product.getId() + "/questions"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].answer").value("Yes, it is an original Samsung service part."));
@@ -195,8 +182,6 @@ class ApiIntegrationTest {
         mvc.perform(get("/api/questions/mine").with(as(customer)))
                 .andExpect(jsonPath("$", hasSize(1)));
     }
-
-    // ------------------------------------------------------------------ admin products and stock
 
     @Test
     void adminAddsProductAndChangesStock() throws Exception {
@@ -233,7 +218,6 @@ class ApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(3)));
 
-        // same SKU again -> rejected
         mvc.perform(post("/api/admin/products").with(as(admin)).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"sku": "TEST-SKU-001", "name": "Duplicate", "categoryId": 5,
@@ -290,31 +274,25 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.message").value(containsString("no longer sold")));
     }
 
-    // ------------------------------------------------------------------ listings (product groups)
-
     private static final long GALAXY_A54 = 63;
 
     @Test
     void catalogShowsOneCardPerListing() throws Exception {
-        // three case listings, each made for every device
         mvc.perform(get("/api/catalog").param("categoryId", "10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(3))
                 .andExpect(jsonPath("$.content[?(@.name == 'Clear Case')].optionCount", contains(207)))
                 .andExpect(jsonPath("$.content[?(@.name == 'Clear Case')].fromPrice", contains(true)));
 
-        // on one device's page the same card opens that device's case
         mvc.perform(get("/api/catalog").param("categoryId", "10").param("deviceId", String.valueOf(GALAXY_A54)))
                 .andExpect(jsonPath("$.content[*].name", hasItem("Clear Case for Galaxy A54")))
                 .andExpect(jsonPath("$.content[*].optionCount", everyItem(is(1))));
 
-        // the colors of one back cover are one card
         mvc.perform(get("/api/catalog").param("deviceId", String.valueOf(GALAXY_A54)).param("categoryId", "3"))
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].name").value("Galaxy A54 Back Cover"))
                 .andExpect(jsonPath("$.content[0].optionCount").value(greaterThan(1)));
 
-        // spare parts only: screen, battery, back cover and frame for the A54
         mvc.perform(get("/api/catalog").param("deviceId", String.valueOf(GALAXY_A54))
                         .param("productType", "SPARE_PART"))
                 .andExpect(jsonPath("$.content[*].categoryName",
@@ -339,7 +317,6 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.optionName").value("Galaxy A54"))
                 .andExpect(jsonPath("$.options", hasSize(207)));
 
-        // a hidden option is no longer offered
         mvc.perform(patch("/api/admin/products/" + productBySku("UT-CLR-064").getId() + "/active").with(as(admin))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"active\": false}"));
         mvc.perform(get("/api/products/" + a54Case.getId()))
@@ -362,7 +339,6 @@ class ApiIntegrationTest {
                  "price": 799.90, "stockQuantity": 3, "compatibleDeviceIds": [63],
                  "groupId": %d, "optionName": %s}
                 """;
-        // the option name is required when joining a listing
         mvc.perform(post("/api/admin/products").with(as(admin)).contentType(MediaType.APPLICATION_JSON)
                         .content(newProduct.formatted(groupId, "null")))
                 .andExpect(status().isBadRequest());
@@ -394,7 +370,6 @@ class ApiIntegrationTest {
         mvc.perform(get("/api/catalog").param("inStock", "true").param("size", "100"))
                 .andExpect(jsonPath("$.content[*].inStock", everyItem(is(true))));
 
-        // "Original" shows only Samsung codes, "Compatible" only UmTech (UT-) codes
         for (String origin : List.of("ORIGINAL", "COMPATIBLE")) {
             String body = mvc.perform(get("/api/catalog").param("productType", "SPARE_PART")
                             .param("origin", origin).param("size", "50"))
@@ -406,9 +381,6 @@ class ApiIntegrationTest {
         }
     }
 
-    // ------------------------------------------------------------------ product photos
-
-    /** Smallest valid PNG header; the server only checks the first bytes. */
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0};
 
     @Test
@@ -427,7 +399,7 @@ class ApiIntegrationTest {
         mvc.perform(get("/api/admin/summary").with(as(admin)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.orderCount").value(ordersBefore + 1))
-                .andExpect(jsonPath("$.ordersByStatus.CONFIRMED").value(confirmedBefore + 1)) // paid orders start confirmed
+                .andExpect(jsonPath("$.ordersByStatus.CONFIRMED").value(confirmedBefore + 1))
                 .andExpect(jsonPath("$.openOrders").value(openBefore + 1))
                 .andExpect(jsonPath("$.recentOrders[0].customerEmail").value("customer@test.local"))
                 .andExpect(jsonPath("$.lowStockLimit").value(5));
@@ -441,7 +413,7 @@ class ApiIntegrationTest {
 
         mvc.perform(get("/api/favorites")).andExpect(status().isUnauthorized());
         mvc.perform(put(url).with(as(customer))).andExpect(status().isNoContent());
-        mvc.perform(put(url).with(as(customer))).andExpect(status().isNoContent()); // twice is harmless
+        mvc.perform(put(url).with(as(customer))).andExpect(status().isNoContent());
 
         mvc.perform(get("/api/favorites").with(as(customer)))
                 .andExpect(status().isOk())
@@ -463,7 +435,6 @@ class ApiIntegrationTest {
         String url = "/api/admin/products/" + product.getId() + "/image";
         MockMultipartFile photo = new MockMultipartFile("file", "case.png", "image/png", PNG);
 
-        // customers cannot upload, and a text file renamed to .png is refused
         mvc.perform(multipart(HttpMethod.PUT, url).file(photo).with(as(customer)))
                 .andExpect(status().isForbidden());
         mvc.perform(multipart(HttpMethod.PUT, url).with(as(admin))
@@ -475,7 +446,6 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.imageUrl", startsWith("/api/products/" + product.getId() + "/image?v=")));
         entityManager.flush();
 
-        // everyone can see the photo
         mvc.perform(get("/api/products/" + product.getId() + "/image"))
                 .andExpect(status().isOk())
                 .andExpect(result -> assertThat(result.getResponse().getContentType()).isEqualTo("image/png"))
@@ -487,8 +457,6 @@ class ApiIntegrationTest {
         entityManager.flush();
         mvc.perform(get("/api/products/" + product.getId() + "/image")).andExpect(status().isNotFound());
     }
-
-    // ------------------------------------------------------------------ helpers
 
     private Product productBySku(String sku) {
         return entityManager.createQuery("select p from Product p where p.sku = :sku", Product.class)
@@ -504,7 +472,6 @@ class ApiIntegrationTest {
         return userRepository.save(user);
     }
 
-    /** Acts as this user, exactly like FirebaseAuthenticationFilter would after verifying a token. */
     private static RequestPostProcessor as(User user) {
         AuthenticatedUser principal = new AuthenticatedUser(user.getFirebaseUid(), user.getEmail(),
                 user.getFullName(), user.getId(), user.getRole());

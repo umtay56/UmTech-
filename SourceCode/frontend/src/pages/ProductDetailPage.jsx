@@ -22,11 +22,6 @@ import { compareSeries, getMyDevice, setMyDevice } from '../utils/devices';
 import { MAX_PER_LINE, useCart } from '../context/CartContext';
 import { useNotify } from '../context/NotificationContext';
 
-/**
- * Product page. A listing's options (colors of a part, or the device a case is made for)
- * are chosen here, like a shoe size: each option is its own product, so choosing one
- * simply opens that product's page in place.
- */
 export default function ProductDetailPage() {
   const { id } = useParams();
   const [params] = useSearchParams();
@@ -45,10 +40,8 @@ export default function ProductDetailPage() {
   }, [id]);
 
   const choosesDevice = product?.optionType === 'DEVICE';
-  // ?pick=1: opened from a card that lists every model, so no model is chosen yet
   const picking = choosesDevice && params.get('pick') === '1';
 
-  // when picking, start with the customer's own model if this listing has it
   useEffect(() => {
     if (!picking) return;
     const mine = getMyDevice();
@@ -56,7 +49,6 @@ export default function ProductDetailPage() {
     if (match) navigate(`/products/${match.productId}`, { replace: true });
   }, [picking, product, navigate]);
 
-  // remember the product for "Recently viewed" (not while the model is still being chosen)
   useEffect(() => {
     if (product && !picking) addRecent(product);
   }, [product, picking]);
@@ -193,7 +185,6 @@ export default function ProductDetailPage() {
   );
 }
 
-/** Colors / versions of a part, as buttons. Sold-out options stay visible but faded. */
 function ColorOptions({ product, onSelect }) {
   return (
     <Box sx={{ mb: 2 }}>
@@ -222,7 +213,6 @@ function ColorOptions({ product, onSelect }) {
   );
 }
 
-/** "Choose your model" for accessories made for many devices. */
 function DeviceOptions({ product, picking, onSelect }) {
   const options = useMemo(
     () => [...product.options].sort((a, b) => compareSeries(a.series ?? '', b.series ?? '')

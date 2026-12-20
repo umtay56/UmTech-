@@ -5,10 +5,6 @@ import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import { useAuth } from '../context/AuthContext';
 import { useFavorites } from '../context/FavoritesContext';
 
-/**
- * Heart button. Guests are sent to the login page first and come back here afterwards.
- * variant "icon" is the small round button on cards; "button" is the labelled one on the product page.
- */
 export default function FavoriteButton({ productId, variant = 'icon', sx }) {
   const { isLoggedIn } = useAuth();
   const { isFavorite, toggle } = useFavorites();
@@ -18,7 +14,7 @@ export default function FavoriteButton({ productId, variant = 'icon', sx }) {
   const label = saved ? 'Remove from favorites' : 'Save to favorites';
 
   const handleClick = (e) => {
-    e.preventDefault(); // the card around the button is a link
+    e.preventDefault();
     e.stopPropagation();
     if (!isLoggedIn) {
       navigate('/login', { state: { from: location.pathname + location.search } });

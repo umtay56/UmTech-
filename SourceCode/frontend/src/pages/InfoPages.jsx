@@ -10,7 +10,6 @@ import QuestionAnswerOutlinedIcon from '@mui/icons-material/QuestionAnswerOutlin
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import PageTitle from '../components/PageTitle';
 
-/** The help pages, in the order of the side menu and the footer. */
 export const INFO_PAGES = [
   ['About us', '/about'],
   ['FAQ', '/faq'],
@@ -18,7 +17,6 @@ export const INFO_PAGES = [
   ['Contact', '/contact'],
 ];
 
-/** Shared frame: title, a side menu of all help pages (on desktop) and the text. */
 function InfoLayout({ title, subtitle, children }) {
   return (
     <>

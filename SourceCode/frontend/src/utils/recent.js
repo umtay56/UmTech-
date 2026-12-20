@@ -1,6 +1,3 @@
-// "Recently viewed" products, kept in this browser only (localStorage), newest first.
-// Stored in the same shape as a catalog card, so ProductCard can show them.
-
 const KEY = 'umtech-recent';
 const MAX = 8;
 
@@ -13,7 +10,6 @@ export function getRecent() {
   }
 }
 
-/** Remembers a product page; one entry per listing (the option seen last wins). */
 export function addRecent(product) {
   const card = {
     groupId: product.groupId ?? -product.id,
@@ -32,6 +28,5 @@ export function addRecent(product) {
   try {
     localStorage.setItem(KEY, JSON.stringify(list));
   } catch {
-    // storage full or disabled: the feature simply stays empty
   }
 }

@@ -4,11 +4,9 @@ import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 
-/** Name and price are copied at purchase time, so old orders never change. */
 @Entity
 @Table(name = "order_items")
 public class OrderItem {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

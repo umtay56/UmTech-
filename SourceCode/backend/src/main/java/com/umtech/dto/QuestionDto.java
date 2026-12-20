@@ -4,14 +4,9 @@ import com.umtech.entity.ProductQuestion;
 
 import java.time.LocalDateTime;
 
-/**
- * A product question with its answer (answer is null until an admin replies).
- * askedBy is shortened ("Ahmet Y.") so customers' full names are not shown publicly.
- */
 public record QuestionDto(Long id, Long productId, String productName, String productSku,
                           String question, String askedBy, LocalDateTime createdAt,
                           String answer, LocalDateTime answeredAt) {
-
     public static QuestionDto from(ProductQuestion q) {
         return new QuestionDto(q.getId(), q.getProduct().getId(), q.getProduct().getName(),
                 q.getProduct().getSku(), q.getQuestion(), shortName(q.getUser().getFullName()),

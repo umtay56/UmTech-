@@ -6,7 +6,6 @@ import AuthLayout from '../components/AuthLayout';
 import { firebaseErrorMessage, useAuth } from '../context/AuthContext';
 import { useNotify } from '../context/NotificationContext';
 
-/** New accounts are always customers; the admin account is seeded in the database. */
 export default function RegisterPage() {
   const { register } = useAuth();
   const notify = useNotify();

@@ -17,12 +17,10 @@ import java.io.IOException;
 
 import java.util.List;
 
-/** Admin panel tabs "Add product" and "Stock". */
 @RestController
 @RequestMapping("/api/admin/products")
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminProductController {
-
     private final AdminProductService adminProductService;
     private final ProductService productService;
     private final ProductImageService productImageService;
@@ -34,7 +32,6 @@ public class AdminProductController {
         this.productImageService = productImageService;
     }
 
-    /** GET /api/admin/products?q=A54&maxStock=5&active=false (includes hidden products unless filtered) */
     @GetMapping
     public PageResponse<ProductSummaryDto> list(@RequestParam(required = false) Long categoryId,
                                                 @RequestParam(required = false) String q,
@@ -45,13 +42,11 @@ public class AdminProductController {
         return productService.searchForAdmin(categoryId, q, maxStock, active, page, size);
     }
 
-    /** Hide from the shop (active=false) or show again (active=true). */
     @PatchMapping("/{id}/active")
     public ProductSummaryDto setActive(@PathVariable Long id, @Valid @RequestBody ProductActiveRequest request) {
         return adminProductService.setActive(id, request.active());
     }
 
-    /** GET /api/admin/products/listings?q=A54 back: listings a new product can join as an option. */
     @GetMapping("/listings")
     public List<ProductGroupDto> listings(@RequestParam(required = false) String q) {
         return adminProductService.searchListings(q);
@@ -80,7 +75,6 @@ public class AdminProductController {
         return adminProductService.changeStock(admin, id, request);
     }
 
-    /** PUT /api/admin/products/{id}/image (multipart form, field "file"): upload or replace the photo. */
     @PutMapping(path = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ProductDetailDto uploadImage(@PathVariable Long id, @RequestParam("file") MultipartFile file)
             throws IOException {

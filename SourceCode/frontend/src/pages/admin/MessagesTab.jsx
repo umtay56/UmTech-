@@ -11,7 +11,6 @@ import { api, query } from '../../api/client';
 import { useNotify } from '../../context/NotificationContext';
 import { formatDateTime } from '../../utils/format';
 
-/** Admin tab "Messages": customer questions about products. Unanswered ones come first, oldest first. */
 export default function MessagesTab({ onAnswered }) {
   const [filter, setFilter] = useState('UNANSWERED');
   const [page, setPage] = useState(0);

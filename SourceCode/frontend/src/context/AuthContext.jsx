@@ -12,17 +12,11 @@ import { api } from '../api/client';
 
 const AuthContext = createContext(null);
 
-/**
- * Login state of the whole app.
- * - Firebase checks the e-mail and password and keeps the session.
- * - Our backend keeps the profile and the role (CUSTOMER / ADMIN) in the users table;
- *   POST /api/auth/sync creates that row on first login.
- */
 export function AuthProvider({ children }) {
-  const [profile, setProfile] = useState(null); // UserDto from the backend
+  const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
-  const syncInFlight = useRef(null); // one sync request at a time, so a new user is never created twice
-  const registering = useRef(false); // register() saves the profile itself (with name, phone, address)
+  const syncInFlight = useRef(null);
+  const registering = useRef(false);
 
   const syncProfile = useCallback(() => {
     if (!syncInFlight.current) {
@@ -54,7 +48,7 @@ export function AuthProvider({ children }) {
   const login = useCallback(
     async (email, password) => {
       await signInWithEmailAndPassword(auth, email, password);
-      const user = await syncProfile(); // joins the request started by onAuthStateChanged
+      const user = await syncProfile();
       setProfile(user);
       return user;
     },
@@ -106,7 +100,6 @@ export function useAuth() {
   return useContext(AuthContext);
 }
 
-/** Turns Firebase error codes into short English messages for the forms. */
 export function firebaseErrorMessage(error) {
   switch (error?.code) {
     case 'auth/invalid-credential':

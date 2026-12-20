@@ -11,10 +11,6 @@ import Loading from '../../components/Loading';
 import { api } from '../../api/client';
 import { formatDateTime, formatPrice, ORDER_STATUS } from '../../utils/format';
 
-/**
- * First admin screen: what needs attention today.
- * Each number card opens the tab where the admin can act on it.
- */
 export default function OverviewTab({ onOpen }) {
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState(null);

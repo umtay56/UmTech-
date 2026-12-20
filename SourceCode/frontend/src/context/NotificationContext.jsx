@@ -3,7 +3,6 @@ import { Alert, Snackbar } from '@mui/material';
 
 const NotificationContext = createContext(null);
 
-/** Small toast messages ("Added to cart", errors, ...) shown at the bottom of the screen. */
 export function NotificationProvider({ children }) {
   const [message, setMessage] = useState(null);
 

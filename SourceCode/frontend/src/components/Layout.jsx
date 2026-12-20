@@ -22,7 +22,6 @@ import { useNotify } from '../context/NotificationContext';
 import MainNav from './MainNav';
 import { NAVY } from '../theme';
 
-/** Page frame: header with search, cart and account menu, main menu, footer. */
 export default function Layout() {
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -44,7 +43,6 @@ function Header() {
   const location = useLocation();
   const [search, setSearch] = useState('');
 
-  // keep the box in sync when the user navigates to a search result page
   useEffect(() => {
     setSearch(location.pathname === '/products' ? params.get('q') ?? '' : '');
   }, [location.pathname, params]);
@@ -66,7 +64,6 @@ function Header() {
             component="form"
             onSubmit={submit}
             role="search"
-            // phones: search gets its own full-width row under the logo
             sx={{ flex: { xs: '1 1 100%', md: 1 }, order: { xs: 3, md: 0 }, pb: { xs: 1.5, md: 0 } }}
           >
             <TextField
@@ -103,7 +100,6 @@ function Header() {
   );
 }
 
-/** Heart in the header, only for signed-in users (favorites are saved per account). */
 function FavoritesButton() {
   const { isLoggedIn } = useAuth();
   const { count } = useFavorites();
